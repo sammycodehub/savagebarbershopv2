@@ -37,10 +37,16 @@ export async function POST(request: NextRequest) {
   });
 
   if (error) {
-    const message = error.message.includes("locked or booked")
-      ? "This slot is temporarily held. Please choose another time."
-      : error.message;
-    return NextResponse.json({ error: message }, { status: 409 });
+    const taken = error.message.toLowerCase().includes("locked or booked");
+    return NextResponse.json(
+      {
+        error: taken
+          ? "That time is already booked. Please go back and pick another time."
+          : "We couldn't save that time. Please try again.",
+        code: taken ? "slot_taken" : "lock_failed",
+      },
+      { status: taken ? 409 : 500 }
+    );
   }
 
   const { data: booking } = await supabase

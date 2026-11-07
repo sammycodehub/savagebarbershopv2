@@ -21,10 +21,12 @@ export function DateTimePicker({
   serviceId,
   selectedSlot,
   onSelectSlot,
+  reloadKey = 0,
 }: {
   serviceId: number;
   selectedSlot: string | null;
   onSelectSlot: (isoString: string) => void;
+  reloadKey?: number;
 }) {
   const days = useMemo(() => nextDays(14), []);
   const [selectedDate, setSelectedDate] = useState(
@@ -63,7 +65,7 @@ export function DateTimePicker({
     return () => {
       cancelled = true;
     };
-  }, [serviceId, selectedDate, requestKey]);
+  }, [serviceId, selectedDate, requestKey, reloadKey]);
 
   const isCurrent = result?.key === requestKey;
   const loading = !isCurrent;

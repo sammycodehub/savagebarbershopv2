@@ -33,6 +33,8 @@ export function BookingFlow({
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
+  const [availabilityReload, setAvailabilityReload] = useState(0);
 
   const serviceRef = useRef<HTMLElement>(null);
   const datetimeRef = useRef<HTMLElement>(null);
@@ -63,7 +65,19 @@ export function BookingFlow({
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error ?? "This slot is temporarily held. Please choose another time.");
+        if (res.status === 409 || data.code === "slot_taken") {
+          setSelectedSlot(null);
+          setError(null);
+          setSlotTakenMessage(
+            data.error ??
+              "That time is already booked. Please go back and pick another time."
+          );
+          setAvailabilityReload((n) => n + 1);
+          setSubmitting(false);
+          window.setTimeout(() => scrollSectionIntoView(datetimeRef.current), 50);
+          return;
+        }
+        setError(data.error ?? "Something went wrong. Please try again.");
         setSubmitting(false);
         return;
       }
@@ -107,10 +121,22 @@ export function BookingFlow({
           <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-gray">
             2. Pick a date &amp; time
           </h2>
+          {slotTakenMessage && (
+            <p
+              role="alert"
+              className="mb-4 rounded-lg border border-warning-amber/40 bg-warning-amber/10 px-4 py-3 text-sm text-warning-amber"
+            >
+              {slotTakenMessage}
+            </p>
+          )}
           <DateTimePicker
             serviceId={selectedService.id}
             selectedSlot={selectedSlot}
-            onSelectSlot={setSelectedSlot}
+            reloadKey={availabilityReload}
+            onSelectSlot={(slot) => {
+              setSlotTakenMessage(null);
+              setSelectedSlot(slot);
+            }}
           />
         </motion.section>
       )}
