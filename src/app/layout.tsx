@@ -2,12 +2,12 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Savage Lifestyle Barber Shop | Premium Cuts, Zero Wait",
+  title: "Savage BarberShop",
   description:
     "Book your next cut at Savage Lifestyle Barber Shop. Browse services, pick a time, and pay online or in person — confirmed straight to WhatsApp.",
   metadataBase: new URL("https://savagelifestylebarbershop.com"),
   openGraph: {
-    title: "Savage Lifestyle Barber Shop",
+    title: "Savage BarberShop",
     description: "Premium cuts, zero wait. Book online in seconds.",
     type: "website",
   },
