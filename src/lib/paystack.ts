@@ -62,7 +62,8 @@ interface PaystackVerifyResponse {
   data: {
     status: "success" | "failed" | "abandoned";
     reference: string;
-    amount: number;
+    amount: number; // in subunits (pesewas)
+    currency: string;
     gateway_response: string;
     metadata: Record<string, unknown>;
   };

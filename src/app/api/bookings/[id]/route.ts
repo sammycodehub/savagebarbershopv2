@@ -1,15 +1,55 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import type { User } from "@supabase/supabase-js";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
+type BookingRow = {
+  id: string;
+  customer_id: string | null;
+  [key: string]: unknown;
+};
+
+/**
+ * Signed-in bookings are only visible to their owner (or an admin).
+ * Guest bookings have no account, so the unguessable booking id in the URL
+ * acts as the access token — same as the checkout flow already assumes.
+ */
+async function canAccessBooking(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  booking: BookingRow,
+  user: User | null
+): Promise<boolean> {
+  if (!booking.customer_id) return true;
+  if (!user) return false;
+  if (user.id === booking.customer_id) return true;
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", user.id)
+    .single();
+
+  return profile?.role === "admin";
+}
+
+async function getSessionUser() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return { supabase, user };
+}
+
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
-  const supabase = createAdminClient();
+  const admin = createAdminClient();
+  const { supabase: authClient, user } = await getSessionUser();
 
-  const { data: booking, error } = await supabase
+  const { data: booking, error } = await admin
     .from("bookings")
     .select("*, service:services(*)")
     .eq("id", id)
@@ -19,7 +59,23 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ booking });
+  if (!(await canAccessBooking(authClient, booking as BookingRow, user))) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  // Signed-in customers keep name/phone on their profile, not the booking
+  // row — attach it so the success screen can fill the WhatsApp message.
+  let customer = null;
+  if (booking.customer_id) {
+    const { data } = await admin
+      .from("profiles")
+      .select("full_name, phone_number")
+      .eq("id", booking.customer_id)
+      .maybeSingle();
+    customer = data;
+  }
+
+  return NextResponse.json({ booking: { ...booking, customer } });
 }
 
 interface PatchBody {
@@ -34,6 +90,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
   const { id } = await params;
   const body = (await request.json()) as PatchBody;
   const supabase = createAdminClient();
+  const { supabase: authClient, user } = await getSessionUser();
 
   const { data: current, error: fetchError } = await supabase
     .from("bookings")
@@ -42,6 +99,10 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     .single();
 
   if (fetchError || !current) {
+    return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+  }
+
+  if (!(await canAccessBooking(authClient, current as BookingRow, user))) {
     return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   }
 

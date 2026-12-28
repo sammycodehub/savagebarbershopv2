@@ -25,12 +25,27 @@ export async function GET(request: NextRequest) {
 
     // Idempotent: the Paystack webhook may have already reconciled this.
     if (payment.status === "pending") {
-      const newStatus =
-        result.status === "success"
-          ? "success"
-          : result.status === "abandoned"
-            ? "abandoned"
-            : "failed";
+      // Never trust the gateway's word alone — the charged amount and
+      // currency must match what we asked Paystack to collect.
+      const amountMatches =
+        result.amount === Math.round(Number(payment.amount) * 100);
+      const currencyMatches = result.currency === payment.currency;
+      const paid =
+        result.status === "success" && amountMatches && currencyMatches;
+
+      if (result.status === "success" && (!amountMatches || !currencyMatches)) {
+        console.error(
+          `Paystack amount/currency mismatch for ${reference}: ` +
+            `expected ${payment.amount} ${payment.currency}, ` +
+            `got ${result.amount} ${result.currency}`
+        );
+      }
+
+      const newStatus = paid
+        ? "success"
+        : result.status === "abandoned"
+          ? "abandoned"
+          : "failed";
 
       await supabase
         .from("payments")
@@ -38,15 +53,34 @@ export async function GET(request: NextRequest) {
         .eq("paystack_reference", reference);
 
       if (newStatus === "success") {
-        await supabase
+        // Only confirm a booking whose hold is still live — never resurrect
+        // a cancelled or expired one.
+        const { data: booking } = await supabase
           .from("bookings")
-          .update({ status: "confirmed", held_until: null })
-          .eq("id", payment.booking_id);
+          .select("status, held_until")
+          .eq("id", payment.booking_id)
+          .single();
+
+        const holdLive =
+          booking?.status === "held" &&
+          (!booking.held_until || new Date(booking.held_until) > new Date());
+
+        if (holdLive) {
+          await supabase
+            .from("bookings")
+            .update({ status: "confirmed", held_until: null })
+            .eq("id", payment.booking_id);
+        } else {
+          console.error(
+            `Payment ${reference} succeeded but booking ${payment.booking_id} is ${booking?.status}`
+          );
+        }
       } else {
         await supabase
           .from("bookings")
           .update({ status: "cancelled" })
-          .eq("id", payment.booking_id);
+          .eq("id", payment.booking_id)
+          .eq("status", "held");
       }
     }
 

@@ -56,6 +56,10 @@ export interface Booking {
   updated_at: string;
   // Convenience joins, populated by API routes when needed
   service?: Service;
+  customer?: {
+    full_name: string | null;
+    phone_number: string | null;
+  } | null;
 }
 
 export type PaymentStatus = "pending" | "success" | "failed" | "abandoned";

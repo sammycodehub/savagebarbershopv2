@@ -131,6 +131,10 @@ declare
     v_buffer_end timestamp with time zone;
     v_new_booking_id uuid;
 begin
+    -- Serialize all slot-hold attempts so the overlap check below cannot
+    -- race with a concurrent request for the same slot.
+    perform pg_advisory_xact_lock(hashtext('slb_hold_booking_slot'));
+
     select duration_mins into v_duration from public.services where id = p_service_id;
 
     if v_duration is null then
@@ -195,6 +199,15 @@ create index idx_services_active on public.services (is_active) where is_active 
 
 create index idx_bookings_customer on public.bookings (customer_id);
 
+-- Confirmed bookings can never overlap, enforced by Postgres itself.
+-- ('held' rows are covered by the advisory lock in hold_booking_slot instead,
+--  because a partial predicate can't use now() — it's not immutable.)
+alter table public.bookings
+    add constraint bookings_confirmed_no_overlap
+    exclude using gist (
+        tstzrange(appointment_timestamp, buffer_end_timestamp, '[)') with &&
+    ) where (status = 'confirmed');
+
 -- ---------------------------------------------------------------------------
 -- 7. Row-Level Security
 -- ---------------------------------------------------------------------------
@@ -250,6 +263,12 @@ create policy "Admins read all profiles" on public.profiles
 
 create policy "Users update own profile" on public.profiles
     for update using (auth.uid() = id);
+
+-- Column-level guard: customers may update their own name/phone but can never
+-- change their own role. Without this, the update policy above would let any
+-- signed-in user run `update profiles set role = 'admin'`.
+revoke update (role) on public.profiles from authenticated;
+revoke update (role) on public.profiles from anon;
 
 -- Bookings: customers see their own bookings; admins see and manage all.
 -- (Writes from the public booking flow go through the service-role API
