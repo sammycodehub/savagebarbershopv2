@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
+import { GoogleSignInButton } from "@/components/booking/GoogleSignInButton";
 
 export function NavAuthControl() {
   const pathname = usePathname();
@@ -25,18 +26,6 @@ export function NavAuthControl() {
 
     return () => listener.subscription.unsubscribe();
   }, []);
-
-  const handleSignIn = async () => {
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-          pathname
-        )}`,
-      },
-    });
-  };
 
   const handleSignOut = async () => {
     const supabase = createClient();
@@ -64,9 +53,5 @@ export function NavAuthControl() {
     );
   }
 
-  return (
-    <Button size="sm" variant="secondary" onClick={handleSignIn}>
-      Sign in
-    </Button>
-  );
+  return <GoogleSignInButton redirectTo={pathname} compact />;
 }
