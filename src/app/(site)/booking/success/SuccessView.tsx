@@ -90,7 +90,7 @@ export function SuccessView({
     return (
       <div className="text-center">
         <Clock className="mx-auto mb-4 text-warning-amber" size={48} />
-        <h1 className="text-xl font-semibold text-neon-silver">
+        <h1 className="font-display text-5xl text-neon-silver">
           We&apos;re still confirming this
         </h1>
         <p className="mt-2 text-sm text-muted-gray">
@@ -117,7 +117,7 @@ export function SuccessView({
     return (
       <div className="text-center">
         <XCircle className="mx-auto mb-4 text-error-red" size={48} />
-        <h1 className="text-xl font-semibold text-neon-silver">
+        <h1 className="font-display text-5xl text-neon-silver">
           This booking didn&apos;t go through
         </h1>
         <p className="mt-2 text-sm text-muted-gray">
@@ -159,7 +159,7 @@ export function SuccessView({
   return (
     <div className="text-center">
       <CheckCircle2 className="mx-auto mb-4 text-success-green" size={48} />
-      <h1 className="text-xl font-semibold text-neon-silver">Booking confirmed</h1>
+      <h1 className="font-display text-5xl text-neon-silver">Booking confirmed</h1>
       <p className="mt-2 text-sm text-muted-gray">
         We&apos;ve got you down, see you then.
       </p>

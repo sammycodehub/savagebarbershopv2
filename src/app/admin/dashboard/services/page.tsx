@@ -19,8 +19,13 @@ export default async function AdminServicesPage() {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold text-neon-silver">Services</h1>
-        <p className="mt-1 text-sm text-muted-gray">
+        <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
+          Admin
+        </p>
+        <h1 className="font-display mt-2 text-5xl leading-none text-neon-silver">
+          Services
+        </h1>
+        <p className="mt-2 text-sm text-muted-gray">
           Pricing, durations, and hours sync from the shop&apos;s CSV file.
         </p>
       </div>

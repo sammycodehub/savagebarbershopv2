@@ -20,13 +20,20 @@ export function Gallery() {
 
   return (
     <section id="gallery" className="mx-auto max-w-5xl px-6 py-20">
-      <h2 className="mb-2 text-[32px] font-semibold leading-tight text-neon-silver">
-        Gallery
-      </h2>
-      <p className="mb-10 max-w-lg text-muted-gray">
-        A look at recent cuts and shaves from the chair,tap any photo to
-        view it full size.
-      </p>
+      <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
+            Recent work
+          </p>
+          <h2 className="font-display mt-3 text-6xl leading-none text-neon-silver sm:text-7xl">
+            From the chair
+          </h2>
+        </div>
+        <p className="max-w-xs text-sm leading-relaxed text-muted-gray">
+          A look at recent cuts and shaves — tap any photo to view it full
+          size.
+        </p>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {galleryImages.map((image, index) => (

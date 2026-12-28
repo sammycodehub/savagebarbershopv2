@@ -183,7 +183,7 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <h1 className="text-2xl font-semibold text-neon-silver">Checkout</h1>
+        <h1 className="font-display text-5xl text-neon-silver">Checkout</h1>
         <div className="mt-3">
           {booking.held_until && (
             <CountdownTimer
@@ -194,12 +194,17 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border-slate bg-surface-charcoal p-5">
-        <p className="font-medium text-neon-silver">{booking.service.service_name}</p>
-        <p className="mt-1 text-sm text-muted-gray">
+      <div className="rounded-2xl border border-savage-gold/25 bg-surface-charcoal p-6">
+        <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-gray">
+          Your booking
+        </p>
+        <p className="font-display mt-2 text-4xl text-neon-silver">
+          {booking.service.service_name}
+        </p>
+        <p className="mt-2 text-sm text-muted-gray">
           {formatDateTimeLabel(booking.appointment_timestamp)}
         </p>
-        <p className="mt-2 font-mono text-lg font-semibold text-savage-gold">
+        <p className="mt-3 font-mono text-2xl font-semibold text-savage-gold">
           {formatCurrency(booking.service.price)}
         </p>
       </div>

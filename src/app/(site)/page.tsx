@@ -1,4 +1,5 @@
 import { Hero } from "@/components/landing/Hero";
+import { Marquee } from "@/components/landing/Marquee";
 import { ServicesList } from "@/components/landing/ServicesList";
 import { Gallery } from "@/components/landing/Gallery";
 import { OperatingHoursBanner } from "@/components/landing/OperatingHoursBanner";
@@ -39,6 +40,7 @@ export default async function LandingPage() {
       <ScrollReveal>
         <Hero />
       </ScrollReveal>
+      <Marquee />
       <ScrollReveal>
         <ServicesList services={services} />
       </ScrollReveal>

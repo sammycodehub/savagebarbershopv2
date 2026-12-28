@@ -27,8 +27,8 @@ export function AdminNav() {
     <nav className="border-b border-border-slate bg-surface-charcoal">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
         <div className="flex items-center gap-6">
-          <span className="text-sm font-semibold text-savage-gold">
-            Savage Admin
+          <span className="font-display text-2xl tracking-wide text-savage-gold">
+            SAVAGE<span className="text-neon-silver">/</span>ADMIN
           </span>
           <div className="flex gap-1">
             {links.map(({ href, label, icon: Icon }) => {

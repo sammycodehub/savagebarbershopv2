@@ -96,8 +96,9 @@ export function BookingFlow({
         className="scroll-mt-24"
         {...sectionEnter}
       >
-        <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-gray">
-          1. Choose a service
+        <h2 className="font-display mb-4 flex items-baseline gap-3 text-4xl text-neon-silver">
+          <span className="font-mono text-sm text-savage-gold">01</span> Choose
+          a service
         </h2>
         <ServiceSelector
           services={services}
@@ -118,8 +119,9 @@ export function BookingFlow({
           className="scroll-mt-24"
           {...sectionEnter}
         >
-          <h2 className="mb-3 text-sm font-medium uppercase tracking-wide text-muted-gray">
-            2. Pick a date &amp; time
+          <h2 className="font-display mb-4 flex items-baseline gap-3 text-4xl text-neon-silver">
+            <span className="font-mono text-sm text-savage-gold">02</span> Pick
+            a date &amp; time
           </h2>
           {slotTakenMessage && (
             <p
@@ -147,16 +149,18 @@ export function BookingFlow({
           className="scroll-mt-24 flex flex-col gap-5"
           {...sectionEnter}
         >
-          <div className="rounded-xl border border-border-slate bg-surface-charcoal p-5">
-            <p className="text-sm text-muted-gray">You&apos;re booking</p>
-            <p className="mt-1 text-lg font-medium text-neon-silver">
+          <div className="rounded-2xl border border-savage-gold/25 bg-surface-charcoal p-6">
+            <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-gray">
+              You&apos;re booking
+            </p>
+            <p className="font-display mt-2 text-4xl text-neon-silver">
               {selectedService.service_name}
             </p>
-            <p className="mt-1 text-sm text-muted-gray">
+            <p className="mt-2 text-sm text-muted-gray">
               {formatDateTimeLabel(selectedSlot)} ·{" "}
               {formatDuration(selectedService.duration_mins)}
             </p>
-            <p className="mt-2 font-mono text-xl font-semibold text-savage-gold">
+            <p className="mt-3 font-mono text-2xl font-semibold text-savage-gold">
               {formatCurrency(selectedService.price)}
             </p>
           </div>
