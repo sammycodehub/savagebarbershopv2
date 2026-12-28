@@ -36,6 +36,7 @@ type CredentialHandler = (response: { credential: string }) => void;
 let gisInitialized = false;
 let scriptRequested = false;
 let pageNonce = "";
+let hashedNonce = "";
 let activeHandler: CredentialHandler | null = null;
 
 function generateNonce(): string {
@@ -46,10 +47,21 @@ function generateNonce(): string {
     .replace(/=+$/, "");
 }
 
-function ensureGoogleIdentity() {
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(value)
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function ensureGoogleIdentity() {
   if (!CLIENT_ID) return;
 
   pageNonce = pageNonce || generateNonce();
+  hashedNonce = hashedNonce || (await sha256Hex(pageNonce));
 
   const init = () => {
     const gis = window.google?.accounts?.id;
@@ -57,7 +69,10 @@ function ensureGoogleIdentity() {
     gisInitialized = true;
     gis.initialize({
       client_id: CLIENT_ID,
-      nonce: pageNonce,
+      // Supabase's GoTrue hashes the nonce we pass to signInWithIdToken and
+      // compares it to this claim — so Google must receive the SHA-256 hex
+      // hash while Supabase receives the raw nonce.
+      nonce: hashedNonce,
       callback: (response) => activeHandler?.(response),
       ux_mode: "popup",
     });
@@ -113,7 +128,7 @@ export function GoogleSignInButton({
       router.refresh();
     };
 
-    ensureGoogleIdentity();
+    void ensureGoogleIdentity();
     activeHandler = handleCredential;
 
     const render = () => {
