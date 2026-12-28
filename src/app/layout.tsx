@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { PwaRegister } from "@/components/PwaRegister";
 
 export const metadata: Metadata = {
   title: "Savage BarberShop",
@@ -10,6 +11,11 @@ export const metadata: Metadata = {
     title: "Savage BarberShop",
     description: "Premium cuts, zero wait. Book online in seconds.",
     type: "website",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Savage Cuts",
+    statusBarStyle: "black-translucent",
   },
 };
 
@@ -28,6 +34,7 @@ export default function RootLayout({
     <html lang="en">
       <body className="bg-void-black text-neon-silver antialiased">
         {children}
+        <PwaRegister />
       </body>
     </html>
   );
