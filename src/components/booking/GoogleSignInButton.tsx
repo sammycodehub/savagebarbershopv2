@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -28,12 +28,55 @@ declare global {
 const GIS_SRC = "https://accounts.google.com/gsi/client";
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 
+type CredentialHandler = (response: { credential: string }) => void;
+
+// Google Identity Services is a page-level singleton: initialize() must run
+// once, and the nonce must stay stable for the page's lifetime so it matches
+// the `nonce` claim inside the ID token Supabase verifies.
+let gisInitialized = false;
+let scriptRequested = false;
+let pageNonce = "";
+let activeHandler: CredentialHandler | null = null;
+
 function generateNonce(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   return btoa(String.fromCharCode(...bytes))
     .replace(/\+/g, "-")
     .replace(/\//g, "_")
     .replace(/=+$/, "");
+}
+
+function ensureGoogleIdentity() {
+  if (!CLIENT_ID) return;
+
+  pageNonce = pageNonce || generateNonce();
+
+  const init = () => {
+    const gis = window.google?.accounts?.id;
+    if (!gis || gisInitialized) return;
+    gisInitialized = true;
+    gis.initialize({
+      client_id: CLIENT_ID,
+      nonce: pageNonce,
+      callback: (response) => activeHandler?.(response),
+      ux_mode: "popup",
+    });
+  };
+
+  if (window.google?.accounts?.id) {
+    init();
+    return;
+  }
+
+  if (!scriptRequested) {
+    scriptRequested = true;
+    const script = document.createElement("script");
+    script.src = GIS_SRC;
+    script.async = true;
+    script.defer = true;
+    script.onload = init;
+    document.head.appendChild(script);
+  }
 }
 
 export function GoogleSignInButton({
@@ -45,27 +88,7 @@ export function GoogleSignInButton({
 }) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
-  const nonceRef = useRef<string>("");
   const [failed, setFailed] = useState(false);
-
-  const handleCredential = useCallback(
-    async (response: { credential: string }) => {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithIdToken({
-        provider: "google",
-        token: response.credential,
-        nonce: nonceRef.current,
-      });
-      if (error) {
-        console.error("Google sign-in failed:", error);
-        setFailed(true);
-        return;
-      }
-      router.push(redirectTo);
-      router.refresh();
-    },
-    [redirectTo, router]
-  );
 
   useEffect(() => {
     if (!CLIENT_ID) {
@@ -74,38 +97,54 @@ export function GoogleSignInButton({
       return;
     }
 
-    nonceRef.current = generateNonce();
-
-    const init = () => {
-      const gis = window.google?.accounts?.id;
-      if (!gis || !containerRef.current) return;
-      gis.initialize({
-        client_id: CLIENT_ID,
-        nonce: nonceRef.current,
-        callback: handleCredential,
-        ux_mode: "popup",
+    const handleCredential = async (response: { credential: string }) => {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithIdToken({
+        provider: "google",
+        token: response.credential,
+        nonce: pageNonce,
       });
-      gis.renderButton(containerRef.current, {
-        theme: "outline",
-        size: compact ? "small" : "large",
-        shape: "pill",
-        text: "signin_with",
-        width: compact ? 160 : 320,
-      });
+      if (error) {
+        console.error("Google sign-in failed:", error);
+        setFailed(true);
+        return;
+      }
+      router.push(redirectTo);
+      router.refresh();
     };
 
-    if (window.google?.accounts?.id) {
-      init();
-      return;
-    }
+    ensureGoogleIdentity();
+    activeHandler = handleCredential;
 
-    const script = document.createElement("script");
-    script.src = GIS_SRC;
-    script.async = true;
-    script.defer = true;
-    script.onload = init;
-    document.head.appendChild(script);
-  }, [handleCredential, compact]);
+    const render = () => {
+      const gis = window.google?.accounts?.id;
+      if (gis && containerRef.current && !containerRef.current.hasChildNodes()) {
+        gis.renderButton(containerRef.current, {
+          theme: "outline",
+          size: compact ? "small" : "large",
+          shape: "pill",
+          text: "signin_with",
+          width: compact ? 160 : 320,
+        });
+      }
+    };
+
+    render();
+    // If the GIS script was still loading, render once it arrives.
+    const interval = window.setInterval(() => {
+      if (window.google?.accounts?.id && gisInitialized) {
+        render();
+        window.clearInterval(interval);
+      }
+    }, 100);
+    const timeout = window.setTimeout(() => window.clearInterval(interval), 10000);
+
+    return () => {
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+      if (activeHandler === handleCredential) activeHandler = null;
+    };
+  }, [redirectTo, compact, router]);
 
   if (failed) {
     return (
