@@ -1,4 +1,7 @@
-import { MapPin, MessageCircle, Phone } from "lucide-react";
+import Link from "next/link";
+import { MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
+import type { OperatingHours } from "@/types";
+import { DAY_LABELS, formatTime12Hour } from "@/lib/utils";
 
 const PHONES = [
   { display: "0551051122", tel: "+233551051122" },
@@ -11,79 +14,114 @@ const MAPS_SEARCH =
 const MAPS_EMBED =
   "https://www.google.com/maps?q=5.631431862735625%2C-0.2949827988331736&output=embed";
 
-export function SiteFooter() {
+export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+  const sortedHours = hours
+    .slice()
+    .sort((a, b) => a.day_of_week - b.day_of_week);
+
   return (
-    <footer className="border-t border-border-slate bg-void-black">
-      <div className="mx-auto grid max-w-5xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
+    <footer className="border-t border-border-subtle bg-bg-surface pb-[max(7.5rem,calc(env(safe-area-inset-bottom)+6.5rem))] sm:pb-12">
+      <div className="mx-auto flex max-w-2xl flex-col gap-6 px-5 py-10 sm:px-6 lg:max-w-5xl">
         <div>
-          <p className="font-semibold tracking-tight text-neon-silver">
+          <p className="font-display text-2xl leading-tight text-text-primary">
             Savage Lifestyle Barber Shop
           </p>
-          <p className="mt-2 text-sm leading-relaxed text-muted-gray">
-            Premium cuts, zero wait, booked on your schedule.
+          <p className="type-subtitle mt-1 text-text-muted">
+            Walk-ins welcome. Book ahead to lock your time.
           </p>
         </div>
 
-        <div>
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted-gray">
-            Contact
-          </h2>
-          <ul className="mt-3 flex flex-col gap-2 text-sm text-neon-silver">
-            {PHONES.map((phone) => (
-              <li key={phone.tel} className="flex items-center gap-2">
-                <Phone size={14} className="shrink-0 text-savage-gold" />
-                <a href={`tel:${phone.tel}`} className="hover:text-savage-gold">
-                  {phone.display}
-                </a>
-              </li>
-            ))}
-            <li className="flex items-center gap-2">
-              <MessageCircle size={14} className="shrink-0 text-savage-gold" />
-              <a
-                href={WHATSAPP_CHAT}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-savage-gold"
-              >
-                Chat on WhatsApp
-              </a>
-            </li>
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-sm font-medium uppercase tracking-wide text-muted-gray">
-            Location
-          </h2>
-          <p className="mt-3 flex items-start gap-2 text-sm text-neon-silver">
-            <MapPin size={14} className="mt-0.5 shrink-0 text-savage-gold" />
-            JPJ4+F2 Ablekuma Fan-Milk, Ghana
-          </p>
+        <div className="grid grid-cols-3 gap-2.5 sm:max-w-md">
+          <a
+            href={`tel:${PHONES[0].tel}`}
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent px-3 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
+          >
+            <Phone size={16} aria-hidden="true" />
+            Call
+          </a>
+          <a
+            href={WHATSAPP_CHAT}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+          >
+            <MessageCircle size={16} aria-hidden="true" />
+            WhatsApp
+          </a>
           <a
             href={MAPS_SEARCH}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block text-sm text-savage-gold hover:text-gold-hover"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
-            Get directions
+            <Navigation size={16} aria-hidden="true" />
+            Directions
           </a>
+        </div>
+
+        <div className="grid gap-6 sm:grid-cols-2">
+          <div className="flex flex-col gap-3 text-sm text-text-primary">
+            <div className="flex items-start gap-2">
+              <MapPin
+                size={16}
+                className="mt-0.5 shrink-0 text-text-muted"
+                aria-hidden="true"
+              />
+              <span>JPJ4+F2 Ablekuma Fan-Milk, Ghana</span>
+            </div>
+
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-text-muted">
+              {PHONES.map((phone) => (
+                <a
+                  key={phone.tel}
+                  href={`tel:${phone.tel}`}
+                  className="inline-flex min-h-10 items-center tabular-nums hover:text-text-primary"
+                >
+                  {phone.display}
+                </a>
+              ))}
+            </div>
+
+            {sortedHours.length > 0 && (
+              <div className="grid gap-1.5 border-t border-border-subtle pt-3 text-xs text-text-muted">
+                {sortedHours.map((h) => (
+                  <div key={h.id} className="flex max-w-xs justify-between gap-4">
+                    <span>{DAY_LABELS[h.day_of_week]}</span>
+                    <span className="tabular-nums text-text-primary">
+                      {h.is_closed
+                        ? "Closed"
+                        : `${formatTime12Hour(h.open_time)} to ${formatTime12Hour(h.close_time)}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <iframe
             title="Map of JPJ4+F2 Ablekuma Fan-Milk, Ghana"
             src={MAPS_EMBED}
-            className="mt-3 h-32 w-full rounded-lg border border-border-slate"
+            className="h-36 w-full rounded-[var(--radius-card)] border border-border-subtle"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
           />
         </div>
 
-        <div className="flex flex-col justify-between">
-          <div>
-            <h2 className="text-sm font-medium uppercase tracking-wide text-muted-gray">
-              Shop
-            </h2>
-            <p className="mt-3 text-sm text-muted-gray">
-              Open by appointment. Book online to lock your chair.
-            </p>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-5 text-xs text-text-muted">
+          <span>Savage Lifestyle Barber Shop, Accra</span>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-10 items-center hover:text-text-primary"
+            >
+              Privacy policy
+            </Link>
+            <Link
+              href="/terms"
+              className="inline-flex min-h-10 items-center hover:text-text-primary"
+            >
+              Terms and data protection
+            </Link>
           </div>
         </div>
       </div>

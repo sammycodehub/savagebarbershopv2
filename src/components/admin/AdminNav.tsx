@@ -24,13 +24,16 @@ export function AdminNav() {
   };
 
   return (
-    <nav className="border-b border-border-slate bg-surface-charcoal">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-        <div className="flex items-center gap-6">
-          <span className="font-display text-2xl tracking-wide text-savage-gold">
-            SAVAGE<span className="text-neon-silver">/</span>ADMIN
-          </span>
-          <div className="flex gap-1">
+    <nav className="sticky top-0 z-40 border-b border-border-dark bg-bg-canvas pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
+          <Link
+            href="/admin/dashboard"
+            className="font-display text-2xl leading-none tracking-wide text-text-on-dark"
+          >
+            Savage Admin
+          </Link>
+          <div className="flex flex-wrap gap-1.5">
             {links.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (
@@ -38,13 +41,13 @@ export function AdminNav() {
                   key={href}
                   href={href}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors",
+                    "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
                     active
-                      ? "bg-savage-gold/15 text-savage-gold"
-                      : "text-muted-gray hover:text-neon-silver"
+                      ? "bg-accent-gold text-bg-canvas"
+                      : "border border-border-dark bg-bg-surface text-text-muted-dark hover:text-text-on-dark"
                   )}
                 >
-                  <Icon size={15} />
+                  <Icon size={15} aria-hidden="true" />
                   {label}
                 </Link>
               );
@@ -52,10 +55,11 @@ export function AdminNav() {
           </div>
         </div>
         <button
+          type="button"
           onClick={handleSignOut}
-          className="flex items-center gap-1.5 text-sm text-muted-gray hover:text-neon-silver"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-text-muted-dark transition-colors hover:bg-bg-surface hover:text-text-on-dark"
         >
-          <LogOut size={15} />
+          <LogOut size={15} aria-hidden="true" />
           Sign out
         </button>
       </div>

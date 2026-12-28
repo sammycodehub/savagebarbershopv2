@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import type { OperatingHours } from "@/types";
 import { DAY_LABELS } from "@/lib/utils";
 
@@ -22,8 +23,8 @@ function getStatus(hours: OperatingHours[]) {
   return {
     isOpen,
     label: isOpen
-      ? `Open now · closes ${closeLabel}`
-      : `Closed · opens ${openLabel}`,
+      ? `Open now, closes ${closeLabel}`
+      : `Closed now, opens ${openLabel}`,
   };
 }
 
@@ -33,32 +34,40 @@ export function OperatingHoursBanner({ hours }: { hours: OperatingHours[] }) {
   const { isOpen, label } = getStatus(hours);
 
   return (
-    <div className="border-b border-border-slate bg-surface-charcoal">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-6 py-3 text-sm">
-        <div className="flex items-center gap-2">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isOpen ? "bg-success-green" : "bg-error-red"
-            }`}
-            aria-hidden="true"
-          />
-          <span className="text-neon-silver">{label}</span>
-        </div>
-        <details className="text-muted-gray">
-          <summary className="cursor-pointer list-none underline decoration-border-slate underline-offset-4 hover:text-neon-silver">
-            Full hours
+    <div className="border-b border-border-dark bg-bg-surface">
+      <div className="mx-auto max-w-2xl px-4 py-2.5 sm:px-6 lg:max-w-5xl">
+        <details className="group">
+          <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-3 text-sm">
+            <span className="flex items-center gap-2 text-text-on-dark">
+              <span
+                className={`h-2 w-2 shrink-0 rounded-full ${
+                  isOpen ? "bg-status-open" : "bg-status-error"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{label}</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-text-muted-dark group-hover:text-text-on-dark">
+              Hours
+              <ChevronDown
+                size={14}
+                className="transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              />
+            </span>
           </summary>
-          <div className="mt-2 grid gap-1 font-mono text-xs">
+
+          <div className="mt-3 grid gap-1.5 border-t border-border-dark pt-3 text-xs text-text-muted-dark sm:grid-cols-2 sm:gap-x-8">
             {hours
               .slice()
               .sort((a, b) => a.day_of_week - b.day_of_week)
               .map((h) => (
-                <div key={h.id} className="flex justify-between gap-6">
+                <div key={h.id} className="flex justify-between gap-4">
                   <span>{DAY_LABELS[h.day_of_week]}</span>
-                  <span>
+                  <span className="tabular-nums text-text-on-dark">
                     {h.is_closed
                       ? "Closed"
-                      : `${h.open_time.slice(0, 5)} – ${h.close_time.slice(0, 5)}`}
+                      : `${h.open_time.slice(0, 5)} to ${h.close_time.slice(0, 5)}`}
                   </span>
                 </div>
               ))}

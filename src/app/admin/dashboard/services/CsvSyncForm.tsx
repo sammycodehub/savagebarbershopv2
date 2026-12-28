@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import Papa from "papaparse";
-import { Button } from "@/components/ui/Button";
 import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 
 export function CsvSyncForm() {
   const router = useRouter();
@@ -38,22 +38,22 @@ export function CsvSyncForm() {
             router.refresh();
           }
         } catch {
-          setError("Couldn't reach the server. Try again.");
+          setError("Could not reach the server. Try again.");
         } finally {
           setSyncing(false);
         }
       },
       error: () => {
-        setError("Couldn't parse that CSV file.");
+        setError("Could not parse that CSV file.");
         setSyncing(false);
       },
     });
   };
 
   return (
-    <div className="rounded-xl border border-border-slate bg-surface-charcoal p-5">
-      <p className="mb-1 font-medium text-neon-silver">Re-sync from CSV</p>
-      <p className="mb-4 text-sm text-muted-gray">
+    <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+      <p className="mb-1 font-semibold text-text-on-dark">Re-sync from CSV</p>
+      <p className="mb-4 text-sm text-text-muted-dark">
         Columns: service_id, service_name, duration_mins, price, day_of_week,
         open_time, close_time
       </p>
@@ -73,11 +73,11 @@ export function CsvSyncForm() {
         onClick={() => fileInputRef.current?.click()}
         disabled={syncing}
       >
-        <Upload size={16} />
-        {syncing ? "Syncing…" : "Upload CSV"}
+        <Upload size={16} aria-hidden="true" />
+        {syncing ? "Syncing..." : "Upload CSV"}
       </Button>
-      {message && <p className="mt-3 text-sm text-success-green">{message}</p>}
-      {error && <p className="mt-3 text-sm text-error-red">{error}</p>}
+      {message && <p className="mt-3 text-sm text-status-open">{message}</p>}
+      {error && <p className="mt-3 text-sm text-status-error">{error}</p>}
     </div>
   );
 }

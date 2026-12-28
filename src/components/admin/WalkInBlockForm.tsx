@@ -33,7 +33,7 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
     setSubmitting(false);
 
     if (!res.ok) {
-      setError(data.error ?? "Couldn't block that slot.");
+      setError(data.error ?? "Could not block that slot.");
       return;
     }
 
@@ -45,14 +45,16 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-wrap items-end gap-3 rounded-xl border border-border-slate bg-surface-charcoal p-4"
+      className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
     >
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm text-muted-gray">Service</label>
+        <label className="text-sm font-medium text-text-muted-dark">
+          Service
+        </label>
         <select
           value={serviceId}
           onChange={(e) => setServiceId(Number(e.target.value))}
-          className="rounded-lg border border-border-slate bg-void-black px-3 py-3 text-sm text-neon-silver focus:border-savage-gold focus:outline-none"
+          className="min-h-12 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-3 py-3 text-sm text-text-on-dark focus:border-accent-gold focus:outline-none"
         >
           {services.map((s) => (
             <option key={s.id} value={s.id}>
@@ -62,7 +64,7 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
         </select>
       </div>
       <Input
-        label="Date & time"
+        label="Date and time"
         type="datetime-local"
         value={dateTime}
         onChange={(e) => setDateTime(e.target.value)}
@@ -75,9 +77,9 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
         placeholder="Walk-in"
       />
       <Button type="submit" disabled={submitting}>
-        {submitting ? "Blocking…" : "Block slot"}
+        {submitting ? "Blocking..." : "Block slot"}
       </Button>
-      {error && <p className="w-full text-sm text-error-red">{error}</p>}
+      {error && <p className="w-full text-sm text-status-error">{error}</p>}
     </form>
   );
 }

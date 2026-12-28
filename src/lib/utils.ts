@@ -13,20 +13,42 @@ export function formatCurrency(amount: number, currency: string = "GHS") {
   }).format(amount);
 }
 
-/** Format an ISO timestamp into a friendly date + time label, e.g. "Fri, 12 Sep · 2:30 PM" */
+/** Timezone for Savage Lifestyle Barber Shop (Accra, Ghana) */
+export const SHOP_TIMEZONE = "Africa/Accra";
+
+/** Format a "HH:mm" or "HH:mm:ss" time string as 12-hour AM/PM, e.g. "9:00 PM" */
+export function formatTime12Hour(time: string): string {
+  const [rawH, rawM] = time.split(":");
+  const hour24 = Number(rawH);
+  const minute = Number(rawM ?? 0);
+  if (Number.isNaN(hour24) || Number.isNaN(minute)) return time;
+  const period = hour24 >= 12 ? "PM" : "AM";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  return `${hour12}:${String(minute).padStart(2, "0")} ${period}`;
+}
+
+/** Format an ISO timestamp as 12-hour AM/PM in Africa/Accra, e.g. "8:30 AM" */
+export function formatIsoTime12Hour(isoString: string): string {
+  const date = new Date(isoString);
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: SHOP_TIMEZONE,
+  }).format(date);
+}
+
+/** Format an ISO timestamp into a friendly date + 12-hour time label in Africa/Accra */
 export function formatDateTimeLabel(isoString: string) {
   const date = new Date(isoString);
   const datePart = new Intl.DateTimeFormat("en-GH", {
     weekday: "short",
     day: "2-digit",
     month: "short",
+    timeZone: SHOP_TIMEZONE,
   }).format(date);
-  const timePart = new Intl.DateTimeFormat("en-GH", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  }).format(date);
-  return `${datePart} · ${timePart}`;
+  const timePart = formatIsoTime12Hour(isoString);
+  return `${datePart}, ${timePart}`;
 }
 
 export function formatDuration(mins: number) {

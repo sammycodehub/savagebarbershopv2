@@ -1,48 +1,48 @@
 import type { Metadata, Viewport } from "next";
-import { Bebas_Neue, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { Fraunces, Manrope } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/PwaRegister";
 
-const bebasNeue = Bebas_Neue({
-  weight: "400",
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-bebas",
+  weight: ["600"],
+  style: ["normal", "italic"],
+  variable: "--font-fraunces",
   display: "swap",
 });
 
-const plusJakarta = Plus_Jakarta_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-jakarta",
-  display: "swap",
-});
-
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jbmono",
+  weight: ["400", "500", "700"],
+  variable: "--font-manrope",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Savage BarberShop",
+  title: "Savage Lifestyle Barber Shop",
   description:
-    "Book your next cut at Savage Lifestyle Barber Shop. Browse services, pick a time, and pay online or in person — confirmed straight to WhatsApp.",
+    "Book your next cut at Savage Lifestyle Barber Shop in Accra. Browse services, pick a time, and pay online or in person.",
   metadataBase: new URL("https://savagelifestylebarbershop.com"),
   openGraph: {
-    title: "Savage BarberShop",
-    description: "Premium cuts, zero wait. Book online in seconds.",
+    title: "Savage Lifestyle Barber Shop",
+    description: "Book a cut online or walk in at Ablekuma Fan-Milk, Accra.",
     type: "website",
   },
   appleWebApp: {
     capable: true,
     title: "Savage Cuts",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0a0a",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F4F0E6" },
+    { media: "(prefers-color-scheme: dark)", color: "#050505" },
+  ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -53,9 +53,10 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bebasNeue.variable} ${plusJakarta.variable} ${jetBrainsMono.variable}`}
+      className={`${fraunces.variable} ${manrope.variable}`}
+      suppressHydrationWarning
     >
-      <body className="bg-void-black text-neon-silver antialiased">
+      <body className="bg-bg-canvas text-text-primary antialiased">
         {children}
         <PwaRegister />
       </body>

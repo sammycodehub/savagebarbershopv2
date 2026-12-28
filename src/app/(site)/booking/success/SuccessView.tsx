@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Clock, MessageCircle, XCircle } from "lucide-react";
 import type { Booking, Service } from "@/types";
 import { buildWhatsAppLink } from "@/lib/whatsapp";
@@ -30,7 +31,6 @@ export function SuccessView({
     setChecking(true);
 
     for (let attempt = 0; attempt < MAX_VERIFY_ATTEMPTS; attempt++) {
-      // Nudge server-side reconciliation, then read the booking back.
       if (reference) {
         await fetch(`/api/payments/verify?reference=${reference}`).catch(
           () => null
@@ -39,7 +39,7 @@ export function SuccessView({
 
       const res = await fetch(`/api/bookings/${bookingId}`);
       const data = await res.json();
-      if (id !== runId.current) return; // superseded by a newer check
+      if (id !== runId.current) return;
 
       if (!res.ok) {
         setState("failed");
@@ -60,7 +60,6 @@ export function SuccessView({
         return;
       }
 
-      // Still held — the payment may still be settling. Wait and retry.
       if (attempt < MAX_VERIFY_ATTEMPTS - 1) {
         await new Promise((r) => setTimeout(r, VERIFY_RETRY_MS));
       }
@@ -79,35 +78,34 @@ export function SuccessView({
 
   if (state === "loading" || checking) {
     return (
-      <div className="flex flex-col items-center gap-4 text-center">
-        <div className="h-12 w-12 animate-pulse rounded-full bg-surface-charcoal" />
-        <p className="text-muted-gray">Confirming your booking…</p>
+      <div className="flex flex-col items-center gap-4 py-8 text-center">
+        <div className="h-12 w-12 animate-pulse rounded-full bg-bg-surface" />
+        <p className="text-sm text-text-muted-dark">Confirming your booking...</p>
       </div>
     );
   }
 
   if (state === "pending") {
     return (
-      <div className="text-center">
-        <Clock className="mx-auto mb-4 text-warning-amber" size={48} />
-        <h1 className="font-display text-5xl text-neon-silver">
-          We&apos;re still confirming this
+      <div className="flex flex-col items-center text-center">
+        <Clock className="mb-4 text-status-warning" size={44} aria-hidden="true" />
+        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+          Still confirming
         </h1>
-        <p className="mt-2 text-sm text-muted-gray">
-          Your payment or booking is taking longer than usual to confirm. If
-          you were charged, it will appear on your booking shortly — otherwise
-          your slot hold may have expired.
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
+          Your booking or payment is taking longer than usual to settle. If you
+          were charged, it will update shortly.
         </p>
-        <div className="mt-6 flex flex-col gap-3">
-          <Button size="lg" onClick={load} disabled={checking}>
+        <div className="mt-6 flex w-full flex-col gap-3">
+          <Button size="lg" onClick={load} disabled={checking} className="w-full">
             Check again
           </Button>
-          <a
+          <Link
             href="/booking"
-            className="text-sm text-savage-gold underline underline-offset-4"
+            className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-text-on-dark underline underline-offset-4"
           >
             Start a new booking
-          </a>
+          </Link>
         </div>
       </div>
     );
@@ -115,22 +113,21 @@ export function SuccessView({
 
   if (state === "failed") {
     return (
-      <div className="text-center">
-        <XCircle className="mx-auto mb-4 text-error-red" size={48} />
-        <h1 className="font-display text-5xl text-neon-silver">
-          This booking didn&apos;t go through
+      <div className="flex flex-col items-center text-center">
+        <XCircle className="mb-4 text-status-error" size={44} aria-hidden="true" />
+        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+          Booking did not go through
         </h1>
-        <p className="mt-2 text-sm text-muted-gray">
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
           The payment failed or the slot hold expired. If money left your
-          account, it will be reversed automatically — or message us on
-          WhatsApp and we&apos;ll sort it out.
+          account, it will be reversed or you can message us on WhatsApp.
         </p>
-        <a
+        <Link
           href="/booking"
-          className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl bg-savage-gold px-6 py-3 font-semibold text-void-black transition-colors hover:bg-gold-hover"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-gold px-7 text-base font-semibold text-bg-canvas transition-colors hover:bg-accent-gold-hover"
         >
           Try again
-        </a>
+        </Link>
       </div>
     );
   }
@@ -157,39 +154,54 @@ export function SuccessView({
     : null;
 
   return (
-    <div className="text-center">
-      <CheckCircle2 className="mx-auto mb-4 text-success-green" size={48} />
-      <h1 className="font-display text-5xl text-neon-silver">Booking confirmed</h1>
-      <p className="mt-2 text-sm text-muted-gray">
-        We&apos;ve got you down, see you then.
+    <div className="flex flex-col items-center text-center">
+      <CheckCircle2
+        className="mb-4 text-status-open"
+        size={44}
+        aria-hidden="true"
+      />
+      <h1 className="font-display text-5xl leading-none text-text-on-dark">
+        Booking confirmed
+      </h1>
+      <p className="mt-2 text-sm text-text-muted-dark">
+        Your time is reserved. We will see you at the shop.
       </p>
 
-      <div className="mt-6 rounded-xl border border-border-slate bg-surface-charcoal p-5 text-left">
-        <p className="font-medium text-neon-silver">{booking.service.service_name}</p>
-        <p className="mt-1 text-sm text-muted-gray">
+      <div className="mt-6 w-full rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-left">
+        <p className="text-lg font-semibold text-text-on-dark">
+          {booking.service.service_name}
+        </p>
+        <p className="mt-1 text-sm text-text-muted-dark">
           {formatDateTimeLabel(booking.appointment_timestamp)}
         </p>
-        <p className="mt-2 font-mono text-lg font-semibold tabular-nums text-savage-gold">
-          {formatCurrency(booking.service.price)}
-        </p>
-        <p className="mt-1 text-sm text-muted-gray">
-          {booking.payment_method === "pay_online" ? "Paid online" : "Pay in person"}
-        </p>
+        <div className="mt-3 flex items-center justify-between border-t border-border-dark pt-3">
+          <span className="text-sm text-text-muted-dark">
+            {booking.payment_method === "pay_online"
+              ? "Paid online"
+              : "Pay in person"}
+          </span>
+          <span className="text-base font-bold tabular-nums text-text-on-dark">
+            {formatCurrency(booking.service.price)}
+          </span>
+        </div>
       </div>
 
-      {whatsappLink && (
-        <a
-          href={whatsappLink}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-6 block"
+      <div className="mt-6 flex w-full flex-col gap-3">
+        {whatsappLink && (
+          <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+            <Button size="lg" className="w-full">
+              <MessageCircle size={18} aria-hidden="true" />
+              Message barber on WhatsApp
+            </Button>
+          </a>
+        )}
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-dark text-sm font-semibold text-text-on-dark transition-colors hover:bg-bg-surface"
         >
-          <Button size="lg" className="w-full">
-            <MessageCircle size={18} />
-            Message barber on WhatsApp
-          </Button>
-        </a>
-      )}
+          Back to home
+        </Link>
+      </div>
     </div>
   );
 }

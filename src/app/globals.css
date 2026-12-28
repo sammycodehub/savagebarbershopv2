@@ -1,96 +1,286 @@
 @import "tailwindcss";
 
+/*
+ * Semantic theme tokens following device prefers-color-scheme with zero flash.
+ * Dark mode default: #050505 true black, #161616 card, #F7F4EC text, #A8A49B muted.
+ * Light mode: #F4F0E6 cream, #FFFDF8 card, #111111 text, #5F5B52 muted.
+ * Accent fill in both modes: #FFD70E with #050505 text on accent.
+ */
 :root {
-  /* Backgrounds & surfaces */
-  --void-black: #0a0a0a;
-  --surface-charcoal: #141414;
-  --border-slate: #262626;
+  color-scheme: light dark;
 
-  /* Accents */
-  --savage-gold: #d4af37;
-  --gold-hover: #e6c547;
-  --neon-silver: #e5e5ea;
-  --muted-gray: #8e8e93;
+  --bg-canvas: #050505;
+  --bg-surface: #161616;
+  --bg-surface-hover: #222222;
+  --border-subtle: rgba(247, 244, 236, 0.12);
+  --border-strong: rgba(247, 244, 236, 0.24);
 
-  /* Feedback */
-  --success-green: #34c759;
-  --warning-amber: #ff9f0a;
-  --error-red: #ff3b30;
+  --text-primary: #F7F4EC;
+  --text-muted: #A8A49B;
 
-  --background: var(--void-black);
-  --foreground: var(--neon-silver);
+  --accent-fill: #FFD70E;
+  --accent-fill-hover: #FFE03D;
+  --accent-text: #050505;
+
+  --status-open: #34C759;
+  --status-warning: #FBBF24;
+  --status-error: #F87171;
+
+  --shadow-card: none;
+  --shadow-nav: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --glass-bg: rgba(22, 22, 22, 0.94);
+  --glass-border: rgba(247, 244, 236, 0.16);
+  --backdrop-scrim: rgba(5, 5, 5, 0.8);
+
+  /* Radii (3 only) */
+  --radius-input: 10px;
+  --radius-card: 18px;
+  --radius-pill: 9999px;
+
+  /* Motion */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 240ms;
+
+  /* Legacy aliases mapped to semantic tokens so unmigrated routes stay readable */
+  --bg-cream: #F4F0E6;
+  --bg-cream-raised: #FFFDF8;
+  --border-dark: var(--border-subtle);
+  --border-light: var(--border-subtle);
+  --accent-gold: var(--accent-fill);
+  --accent-gold-hover: var(--accent-fill-hover);
+  --text-on-dark: var(--text-primary);
+  --text-muted-dark: var(--text-muted);
+  --text-on-light: #111111;
+  --text-muted-light: #5F5B52;
+
+  --void-black: var(--bg-canvas);
+  --surface-charcoal: var(--bg-surface);
+  --border-slate: var(--border-subtle);
+  --savage-gold: var(--accent-fill);
+  --gold-hover: var(--accent-fill-hover);
+  --neon-silver: var(--text-primary);
+  --muted-gray: var(--text-muted);
+  --success-green: var(--status-open);
+  --warning-amber: var(--status-warning);
+  --error-red: var(--status-error);
+
+  --background: var(--bg-canvas);
+  --foreground: var(--text-primary);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg-canvas: #F4F0E6;
+    --bg-surface: #FFFDF8;
+    --bg-surface-hover: #EFE9DC;
+    --border-subtle: rgba(17, 17, 17, 0.1);
+    --border-strong: rgba(17, 17, 17, 0.22);
+
+    --text-primary: #111111;
+    --text-muted: #5F5B52;
+
+    --accent-fill: #FFD70E;
+    --accent-fill-hover: #F5CD00;
+    --accent-text: #050505;
+
+    --status-open: #15803D;
+    --status-warning: #B45309;
+    --status-error: #B91C1C;
+
+    --shadow-card: 0 2px 10px rgba(17, 17, 17, 0.06), 0 1px 2px rgba(17, 17, 17, 0.04);
+    --shadow-nav: 0 10px 28px rgba(17, 17, 17, 0.12);
+    --glass-bg: rgba(255, 253, 248, 0.94);
+    --glass-border: rgba(17, 17, 17, 0.1);
+    --backdrop-scrim: rgba(17, 17, 17, 0.52);
+  }
 }
 
 @theme inline {
-  --color-void-black: var(--void-black);
-  --color-surface-charcoal: var(--surface-charcoal);
-  --color-border-slate: var(--border-slate);
-  --color-savage-gold: var(--savage-gold);
-  --color-gold-hover: var(--gold-hover);
-  --color-neon-silver: var(--neon-silver);
-  --color-muted-gray: var(--muted-gray);
-  --color-success-green: var(--success-green);
-  --color-warning-amber: var(--warning-amber);
-  --color-error-red: var(--error-red);
+  --color-bg-canvas: var(--bg-canvas);
+  --color-bg-surface: var(--bg-surface);
+  --color-bg-surface-hover: var(--bg-surface-hover);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-text-primary: var(--text-primary);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent-fill);
+  --color-accent-hover: var(--accent-fill-hover);
+  --color-accent-foreground: var(--accent-text);
+  --color-status-open: var(--status-open);
+  --color-status-warning: var(--status-warning);
+  --color-status-error: var(--status-error);
+
+  /* Legacy aliases */
+  --color-bg-cream: var(--bg-cream);
+  --color-bg-cream-raised: var(--bg-cream-raised);
+  --color-border-dark: var(--border-subtle);
+  --color-border-light: var(--border-subtle);
+  --color-accent-gold: var(--accent-fill);
+  --color-accent-gold-hover: var(--accent-fill-hover);
+  --color-text-on-dark: var(--text-primary);
+  --color-text-muted-dark: var(--text-muted);
+  --color-text-on-light: var(--text-on-light);
+  --color-text-muted-light: var(--text-muted-light);
+  --color-void-black: var(--bg-canvas);
+  --color-surface-charcoal: var(--bg-surface);
+  --color-border-slate: var(--border-subtle);
+  --color-savage-gold: var(--accent-fill);
+  --color-gold-hover: var(--accent-fill-hover);
+  --color-neon-silver: var(--text-primary);
+  --color-muted-gray: var(--text-muted);
+  --color-success-green: var(--status-open);
+  --color-warning-amber: var(--status-warning);
+  --color-error-red: var(--status-error);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
 
-  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", "Inter", ui-sans-serif,
-    system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-bebas), "Arial Narrow", ui-sans-serif, sans-serif;
-  --font-mono: var(--font-jbmono), "JetBrains Mono", ui-monospace, "SF Mono",
-    "Cascadia Code", Menlo, Consolas, monospace;
+  --font-sans: var(--font-manrope), "Manrope", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
 }
 
 * {
-  border-color: var(--border-slate);
+  border-color: var(--border-subtle);
 }
 
 html {
-  color-scheme: dark;
   scroll-padding-top: 5rem;
+  background-color: var(--bg-canvas);
 }
 
 body {
-  background: var(--void-black);
-  color: var(--neon-silver);
+  background: var(--bg-canvas);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
 }
 
+h1, h2, h3, h4 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+/* Type scale */
 .font-display {
   font-family: var(--font-display);
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
+.type-greeting {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(2rem, 6vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.type-subtitle {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.type-heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.type-card-title {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.3;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Soft tactile card elevation (noticeable in light mode, clean flat border in dark) */
+.card-elevated {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-card);
+}
+
+/* Opaque frosted glass for floating surfaces (bottom nav, sheets) */
+.glass-surface {
+  background-color: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-nav);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass-surface {
+    background-color: var(--bg-surface);
   }
 }
 
-.animate-marquee {
-  animation: marquee 28s linear infinite;
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background-color: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
+/* Subtle lift only on devices with hover */
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift {
+    transition: transform var(--duration-fast) var(--ease-standard),
+      border-color var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
   }
+  .hover-lift:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal chip / gallery rows */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes splash-mark {
+  0% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-splash-mark {
+  animation: splash-mark 420ms var(--ease-standard) both;
 }
 
 ::selection {
-  background: var(--savage-gold);
-  color: var(--void-black);
+  background: var(--accent-fill);
+  color: var(--accent-text);
 }
 
-/* Visible keyboard focus, respected everywhere */
 :focus-visible {
-  outline: 2px solid var(--savage-gold);
+  outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
 
@@ -103,18 +293,14 @@ body {
   }
 }
 
-/* Thin scrollbar in the shop's palette */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--void-black);
+  background: var(--bg-canvas);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--border-slate);
-  border-radius: 8px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--muted-gray);
+  background: var(--border-strong);
+  border-radius: var(--radius-pill);
 }

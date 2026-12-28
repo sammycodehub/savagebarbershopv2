@@ -1,71 +1,165 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Scissors, Sparkles, User } from "lucide-react";
 import type { Service } from "@/types";
-import { formatCurrency, formatDuration } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
+
+type CategoryFilter = "all" | "adults" | "kids";
+
+const INITIAL_VISIBLE = 6;
+
+function getServiceCategory(service: Service): "adults" | "kids" {
+  const name = service.service_name.toLowerCase();
+  if (name.includes("kid") || name.includes("child") || name.includes("boy")) {
+    return "kids";
+  }
+  return "adults";
+}
 
 export function ServicesList({ services }: { services: Service[] }) {
+  const [filter, setFilter] = useState<CategoryFilter>("all");
+  const [expanded, setExpanded] = useState(false);
+
+  const counts = useMemo(() => {
+    const adults = services.filter((s) => getServiceCategory(s) === "adults").length;
+    const kids = services.filter((s) => getServiceCategory(s) === "kids").length;
+    return { all: services.length, adults, kids };
+  }, [services]);
+
+  const hasBothCategories = counts.adults > 0 && counts.kids > 0;
+
+  const filtered = useMemo(() => {
+    if (filter === "all") return services;
+    return services.filter((s) => getServiceCategory(s) === filter);
+  }, [services, filter]);
+
+  const visible = expanded ? filtered : filtered.slice(0, INITIAL_VISIBLE);
+  const canToggle = filtered.length > INITIAL_VISIBLE;
+
   if (services.length === 0) {
     return (
-      <section id="services" className="mx-auto max-w-5xl px-6 py-24">
-        <p className="text-muted-gray">
-          Services aren&apos;t loaded yet. Once the CSV is synced from the
-          Admin Dashboard, they&apos;ll show up here.
-        </p>
+      <section id="services" className="bg-bg-canvas">
+        <div className="mx-auto max-w-2xl px-5 py-10 sm:px-6 lg:max-w-5xl">
+          <h2 className="type-heading text-text-primary">Services</h2>
+          <p className="mt-2 text-sm text-text-muted">
+            Services are not loaded yet. Check back shortly or call the shop to
+            book.
+          </p>
+        </div>
       </section>
     );
   }
 
-  return (
-    <section id="services" className="mx-auto max-w-5xl px-6 py-24">
-      <div className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
-            Services
-          </p>
-          <h2 className="font-display mt-3 text-6xl leading-none text-neon-silver sm:text-7xl">
-            The menu
-          </h2>
-        </div>
-        <p className="max-w-xs text-sm leading-relaxed text-muted-gray">
-          Prices and durations sync straight from the shop&apos;s records —
-          what you see here is what you&apos;ll pay. Tap a service to book it.
-        </p>
-      </div>
+  const tabs: {
+    id: CategoryFilter;
+    label: string;
+    count: number;
+    icon: typeof Scissors;
+  }[] = [
+    { id: "all", label: "All cuts", count: counts.all, icon: Scissors },
+    { id: "adults", label: "Adults", count: counts.adults, icon: User },
+    { id: "kids", label: "Kids", count: counts.kids, icon: Sparkles },
+  ];
 
-      <div className="border-t border-border-slate">
-        {services.map((service, index) => (
-          <Link
-            key={service.id}
-            href={`/booking?service=${service.id}`}
-            className="group flex items-baseline gap-4 border-b border-border-slate py-5 transition-colors hover:bg-surface-charcoal/60 sm:gap-8 sm:px-4"
+  return (
+    <section id="services" className="bg-bg-canvas">
+      <div className="mx-auto max-w-2xl px-5 py-6 sm:px-6 sm:py-10 lg:max-w-5xl">
+        <div className="flex flex-col gap-1">
+          <h2 className="type-heading text-text-primary">Services</h2>
+          <p className="type-subtitle text-text-muted">
+            Pick a cut and lock your chair.
+          </p>
+        </div>
+
+        {hasBothCategories && (
+          <div
+            role="tablist"
+            aria-label="Service categories"
+            className="mt-5 grid grid-cols-3 gap-2.5"
           >
-            <span className="font-mono text-xs text-muted-gray/60">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <div className="min-w-0 flex-1">
-              <h3 className="font-display text-3xl leading-none text-neon-silver transition-colors group-hover:text-savage-gold sm:text-4xl">
-                {service.service_name}
-              </h3>
-              {service.description && (
-                <p className="mt-1.5 truncate text-sm text-muted-gray">
-                  {service.description}
+            {tabs.map(({ id, label, count, icon: Icon }) => {
+              const active = filter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setFilter(id);
+                    setExpanded(false);
+                  }}
+                  className={cn(
+                    "flex min-h-[76px] flex-col items-start justify-between rounded-[var(--radius-card)] p-3.5 text-left transition-colors",
+                    active
+                      ? "bg-text-primary text-bg-canvas shadow-[var(--shadow-card)]"
+                      : "card-elevated text-text-primary hover:bg-bg-surface-hover"
+                  )}
+                >
+                  <Icon
+                    size={16}
+                    className={active ? "text-bg-canvas" : "text-text-muted"}
+                    aria-hidden="true"
+                  />
+                  <div>
+                    <span className="block text-sm font-bold leading-tight">
+                      {label}
+                    </span>
+                    <span
+                      className={cn(
+                        "block text-[11px] tabular-nums",
+                        active ? "text-bg-canvas/75" : "text-text-muted"
+                      )}
+                    >
+                      {count} {count === 1 ? "service" : "services"}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          {visible.map((service) => (
+            <div
+              key={service.id}
+              className="card-elevated flex items-center justify-between gap-4 rounded-[var(--radius-card)] px-4 py-4"
+            >
+              <div className="min-w-0">
+                <h3 className="type-card-title text-text-primary">
+                  {service.service_name}
+                </h3>
+                <p className="mt-1 text-sm font-medium tabular-nums text-text-muted">
+                  {formatCurrency(service.price)}
                 </p>
-              )}
-              <p className="mt-1 font-mono text-xs uppercase tracking-wider text-muted-gray">
-                {formatDuration(service.duration_mins)}
-              </p>
+              </div>
+
+              <Link
+                href={`/booking?service=${service.id}`}
+                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
+              >
+                Book now
+              </Link>
             </div>
-            <span className="hidden flex-1 border-b border-dotted border-border-slate sm:block" />
-            <span className="font-mono text-xl font-semibold text-savage-gold">
-              {formatCurrency(service.price)}
-            </span>
-            <ArrowUpRight
-              size={20}
-              className="shrink-0 text-muted-gray transition-all group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-savage-gold"
-              aria-hidden="true"
-            />
-          </Link>
-        ))}
+          ))}
+        </div>
+
+        {canToggle && (
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => setExpanded((prev) => !prev)}
+              className="card-elevated inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+            >
+              {expanded
+                ? "Show fewer services"
+                : `Show all ${filtered.length} services`}
+            </button>
+          </div>
+        )}
       </div>
     </section>
   );

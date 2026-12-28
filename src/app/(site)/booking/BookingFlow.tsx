@@ -1,23 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useState } from "react";
 import type { Service } from "@/types";
 import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { Button } from "@/components/ui/Button";
 import { formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
 
-const sectionEnter = {
-  initial: { opacity: 0, y: 16 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.35, ease: "easeOut" as const },
-};
-
-function scrollSectionIntoView(el: HTMLElement | null) {
-  el?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
+const DRAFT_KEY = "savage_booking_draft";
 
 export function BookingFlow({
   services,
@@ -27,29 +18,63 @@ export function BookingFlow({
   preselectedId: number | null;
 }) {
   const router = useRouter();
-  const [selectedService, setSelectedService] = useState<Service | null>(
-    () => services.find((s) => s.id === preselectedId) ?? null
-  );
+  const [selectedService, setSelectedService] = useState<Service | null>(() => {
+    if (preselectedId) {
+      return services.find((s) => s.id === preselectedId) ?? null;
+    }
+    return null;
+  });
+  const [changingService, setChangingService] = useState(!preselectedId);
   const [selectedSlot, setSelectedSlot] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [slotTakenMessage, setSlotTakenMessage] = useState<string | null>(null);
   const [availabilityReload, setAvailabilityReload] = useState(0);
 
-  const serviceRef = useRef<HTMLElement>(null);
-  const datetimeRef = useRef<HTMLElement>(null);
-  const summaryRef = useRef<HTMLElement>(null);
+  // Restore draft choice if returning from sign-in or back navigation.
+  useEffect(() => {
+    if (preselectedId) return;
+    const id = window.setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(DRAFT_KEY);
+        if (!raw) return;
+        const draft = JSON.parse(raw) as {
+          serviceId?: number;
+          slot?: string | null;
+        };
+        if (draft.serviceId) {
+          const match = services.find((s) => s.id === draft.serviceId) ?? null;
+          if (match) {
+            setSelectedService(match);
+            setChangingService(false);
+          }
+        }
+        if (draft.slot && new Date(draft.slot).getTime() > Date.now()) {
+          setSelectedSlot(draft.slot);
+        }
+      } catch {
+        // Ignore storage errors.
+      }
+    }, 0);
+    return () => window.clearTimeout(id);
+  }, [preselectedId, services]);
 
   useEffect(() => {
-    if (!selectedSlot) return;
-    const id = window.setTimeout(() => {
-      scrollSectionIntoView(summaryRef.current);
-    }, 200);
-    return () => window.clearTimeout(id);
-  }, [selectedSlot]);
+    try {
+      window.sessionStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          serviceId: selectedService?.id ?? null,
+          slot: selectedSlot,
+        })
+      );
+    } catch {
+      // Ignore storage errors.
+    }
+  }, [selectedService, selectedSlot]);
 
   const handleContinue = async () => {
-    if (!selectedService || !selectedSlot) return;
+    if (!selectedService || !selectedSlot || submitting) return;
     setSubmitting(true);
     setError(null);
 
@@ -70,11 +95,10 @@ export function BookingFlow({
           setError(null);
           setSlotTakenMessage(
             data.error ??
-              "That time is already booked. Please go back and pick another time."
+              "That time is already booked. Pick another open time above."
           );
           setAvailabilityReload((n) => n + 1);
           setSubmitting(false);
-          window.setTimeout(() => scrollSectionIntoView(datetimeRef.current), 50);
           return;
         }
         setError(data.error ?? "Something went wrong. Please try again.");
@@ -82,51 +106,83 @@ export function BookingFlow({
         return;
       }
 
+      try {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // Ignore storage errors.
+      }
+
       router.push(`/booking/checkout?booking=${data.booking.id}`);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError("Could not hold your slot. Check your connection and try again.");
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-10">
-      <motion.section
-        ref={serviceRef}
-        className="scroll-mt-24"
-        {...sectionEnter}
-      >
-        <h2 className="font-display mb-4 flex items-baseline gap-3 text-4xl text-neon-silver">
-          <span className="font-mono text-sm text-savage-gold">01</span> Choose
-          a service
-        </h2>
-        <ServiceSelector
-          services={services}
-          selectedId={selectedService?.id ?? null}
-          onSelect={(service) => {
-            setSelectedService(service);
-            setSelectedSlot(null);
-            window.setTimeout(() => {
-              scrollSectionIntoView(datetimeRef.current);
-            }, 200);
-          }}
-        />
-      </motion.section>
+    <div className="flex flex-col gap-7">
+      {selectedService && !changingService ? (
+        <section className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4">
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-text-muted-dark">
+              Selected service
+            </p>
+            <p className="mt-0.5 truncate text-base font-semibold text-text-on-dark">
+              {selectedService.service_name}
+            </p>
+            <p className="mt-0.5 text-sm text-text-muted-dark">
+              {formatDuration(selectedService.duration_mins)} ·{" "}
+              <span className="font-semibold tabular-nums text-text-on-dark">
+                {formatCurrency(selectedService.price)}
+              </span>
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setChangingService(true)}
+            className="min-h-11 shrink-0 rounded-full border border-border-dark px-4 text-sm font-medium text-text-on-dark transition-colors hover:border-text-muted-dark hover:bg-bg-surface-hover"
+          >
+            Change
+          </button>
+        </section>
+      ) : (
+        <section>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 className="text-lg font-semibold text-text-on-dark">
+              Choose a service
+            </h2>
+            {selectedService && (
+              <button
+                type="button"
+                onClick={() => setChangingService(false)}
+                className="min-h-10 text-sm font-medium text-text-muted-dark hover:text-text-on-dark"
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+          <ServiceSelector
+            services={services}
+            selectedId={selectedService?.id ?? null}
+            onSelect={(service) => {
+              setSelectedService(service);
+              setSelectedSlot(null);
+              setError(null);
+              setChangingService(false);
+            }}
+          />
+        </section>
+      )}
 
-      {selectedService && (
-        <motion.section
-          ref={datetimeRef}
-          className="scroll-mt-24"
-          {...sectionEnter}
-        >
-          <h2 className="font-display mb-4 flex items-baseline gap-3 text-4xl text-neon-silver">
-            <span className="font-mono text-sm text-savage-gold">02</span> Pick
-            a date &amp; time
+      {selectedService && !changingService && (
+        <section>
+          <h2 className="mb-3 text-lg font-semibold text-text-on-dark">
+            Pick a date and time
           </h2>
           {slotTakenMessage && (
             <p
               role="alert"
-              className="mb-4 rounded-lg border border-warning-amber/40 bg-warning-amber/10 px-4 py-3 text-sm text-warning-amber"
+              className="mb-4 rounded-[var(--radius-input)] border border-status-warning/50 bg-status-warning/10 px-4 py-3 text-sm text-status-warning"
             >
               {slotTakenMessage}
             </p>
@@ -137,49 +193,55 @@ export function BookingFlow({
             reloadKey={availabilityReload}
             onSelectSlot={(slot) => {
               setSlotTakenMessage(null);
+              setError(null);
               setSelectedSlot(slot);
             }}
           />
-        </motion.section>
+        </section>
       )}
 
-      {selectedService && selectedSlot && (
-        <motion.section
-          ref={summaryRef}
-          className="scroll-mt-24 flex flex-col gap-5"
-          {...sectionEnter}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-[var(--radius-input)] border border-status-error/40 bg-status-error/10 px-4 py-3 text-sm text-status-error"
         >
-          <div className="rounded-2xl border border-savage-gold/25 bg-surface-charcoal p-6">
-            <p className="font-mono text-xs uppercase tracking-[0.25em] text-muted-gray">
-              You&apos;re booking
-            </p>
-            <p className="font-display mt-2 text-4xl text-neon-silver">
-              {selectedService.service_name}
-            </p>
-            <p className="mt-2 text-sm text-muted-gray">
-              {formatDateTimeLabel(selectedSlot)} ·{" "}
-              {formatDuration(selectedService.duration_mins)}
-            </p>
-            <p className="mt-3 font-mono text-2xl font-semibold text-savage-gold">
-              {formatCurrency(selectedService.price)}
-            </p>
+          {error}
+        </p>
+      )}
+
+      {/* Sticky frosted-glass booking bar (replaces bottom nav) */}
+      <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+        <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-4 rounded-full px-4 py-2.5">
+          <div className="min-w-0 pl-1">
+            {selectedService ? (
+              <>
+                <p className="truncate text-sm font-semibold tabular-nums text-text-on-dark">
+                  {formatCurrency(selectedService.price)}
+                  {selectedSlot
+                    ? ` · ${formatDateTimeLabel(selectedSlot)}`
+                    : ""}
+                </p>
+                <p className="truncate text-xs text-text-muted-dark">
+                  {selectedService.service_name}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-text-muted-dark">
+                Select a service to continue
+              </p>
+            )}
           </div>
 
-          {error && (
-            <p className="rounded-lg border border-error-red/30 bg-error-red/10 px-4 py-3 text-sm text-error-red">
-              {error}
-            </p>
-          )}
-
           <Button
-            size="lg"
-            disabled={submitting}
+            size="md"
+            disabled={!selectedService || !selectedSlot || submitting}
             onClick={handleContinue}
+            className="shrink-0"
           >
-            {submitting ? "Holding your slot…" : "Continue to checkout"}
+            {submitting ? "Holding slot..." : "Continue"}
           </Button>
-        </motion.section>
-      )}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
+import { Banknote, CreditCard } from "lucide-react";
 import type { PaymentOption } from "@/types";
 import { cn } from "@/lib/utils";
-import { Banknote, CreditCard } from "lucide-react";
 
 export function PaymentMethodSelector({
   value,
@@ -11,18 +11,23 @@ export function PaymentMethodSelector({
   value: PaymentOption;
   onChange: (value: PaymentOption) => void;
 }) {
-  const options: { value: PaymentOption; label: string; description: string; icon: React.ReactNode }[] = [
+  const options: {
+    value: PaymentOption;
+    label: string;
+    description: string;
+    icon: React.ReactNode;
+  }[] = [
     {
       value: "pay_in_person",
       label: "Pay in person",
       description: "Cash or card at the shop",
-      icon: <Banknote size={20} />,
+      icon: <Banknote size={20} aria-hidden="true" />,
     },
     {
       value: "pay_online",
       label: "Pay online",
-      description: "Secure checkout via Paystack",
-      icon: <CreditCard size={20} />,
+      description: "Secure checkout with Paystack",
+      icon: <CreditCard size={20} aria-hidden="true" />,
     },
   ];
 
@@ -34,20 +39,26 @@ export function PaymentMethodSelector({
           <button
             key={option.value}
             type="button"
+            aria-pressed={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex items-start gap-3 rounded-xl border p-4 text-left transition-colors",
+              "flex min-h-16 items-start gap-3 rounded-[var(--radius-card)] border p-4 text-left transition-colors",
               isSelected
-                ? "border-savage-gold bg-surface-charcoal text-neon-silver"
-                : "border-border-slate bg-transparent text-neon-silver hover:bg-surface-charcoal"
+                ? "border-accent-gold bg-bg-surface-hover text-text-on-dark"
+                : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
             )}
           >
-            <span className={isSelected ? "text-savage-gold" : "text-muted-gray"}>
+            <span
+              className={cn(
+                "mt-0.5 shrink-0",
+                isSelected ? "text-accent-gold" : "text-text-muted-dark"
+              )}
+            >
               {option.icon}
             </span>
             <span>
-              <span className="block font-medium">{option.label}</span>
-              <span className="block text-sm text-muted-gray">
+              <span className="block text-sm font-semibold">{option.label}</span>
+              <span className="mt-0.5 block text-xs text-text-muted-dark">
                 {option.description}
               </span>
             </span>

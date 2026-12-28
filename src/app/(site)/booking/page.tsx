@@ -12,8 +12,6 @@ async function getServices(): Promise<Service[]> {
   return (data ?? []) as Service[];
 }
 
-const STEPS = ["Service", "Date & time", "Checkout"];
-
 export default async function BookingPage({
   searchParams,
 }: {
@@ -27,45 +25,16 @@ export default async function BookingPage({
   const preselectedId = service ? Number(service) : null;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
-        Book your cut
-      </p>
-      <h1 className="font-display mt-3 text-6xl leading-none text-neon-silver sm:text-7xl">
-        Reserve your chair
+    <main className="mx-auto max-w-2xl px-4 pb-36 pt-8 sm:px-6 sm:pt-12">
+      <h1 className="font-display text-5xl leading-none text-text-on-dark sm:text-6xl">
+        Book a cut
       </h1>
-      <p className="mt-4 max-w-md text-muted-gray">
-        Pick a service and a time — we&apos;ll hold your slot for 10 minutes
-        while you finish checkout.
+      <p className="mt-2 max-w-md text-sm leading-relaxed text-text-muted-dark">
+        Pick a service and a time. Your slot is held for 10 minutes while you
+        finish checkout.
       </p>
 
-      <ol className="mt-10 flex items-center gap-3">
-        {STEPS.map((step, i) => (
-          <li key={step} className="flex items-center gap-3">
-            <span
-              className={`flex h-7 w-7 items-center justify-center rounded-full border font-mono text-xs ${
-                i === 0
-                  ? "border-savage-gold bg-savage-gold/15 text-savage-gold"
-                  : "border-border-slate text-muted-gray"
-              }`}
-            >
-              {i + 1}
-            </span>
-            <span
-              className={`font-mono text-xs uppercase tracking-widest ${
-                i === 0 ? "text-neon-silver" : "text-muted-gray"
-              }`}
-            >
-              {step}
-            </span>
-            {i < STEPS.length - 1 && (
-              <span className="mx-1 h-px w-8 bg-border-slate" aria-hidden="true" />
-            )}
-          </li>
-        ))}
-      </ol>
-
-      <div className="mt-10">
+      <div className="mt-8">
         <BookingFlow services={services} preselectedId={preselectedId} />
       </div>
     </main>

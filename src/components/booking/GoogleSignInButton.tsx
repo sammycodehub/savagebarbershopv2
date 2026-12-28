@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -94,6 +94,20 @@ async function ensureGoogleIdentity() {
   }
 }
 
+function subscribePrefersDark(callback: () => void) {
+  const mq = window.matchMedia("(prefers-color-scheme: dark)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getPrefersDarkSnapshot() {
+  return window.matchMedia("(prefers-color-scheme: dark)").matches;
+}
+
+function getPrefersDarkServerSnapshot() {
+  return true;
+}
+
 export function GoogleSignInButton({
   redirectTo,
   compact = false,
@@ -103,12 +117,15 @@ export function GoogleSignInButton({
 }) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState(!CLIENT_ID);
+  const isDark = useSyncExternalStore(
+    subscribePrefersDark,
+    getPrefersDarkSnapshot,
+    getPrefersDarkServerSnapshot
+  );
 
   useEffect(() => {
     if (!CLIENT_ID) {
-      console.warn("NEXT_PUBLIC_GOOGLE_CLIENT_ID is not set");
-      setFailed(true);
       return;
     }
 
@@ -133,15 +150,15 @@ export function GoogleSignInButton({
 
     const render = () => {
       const gis = window.google?.accounts?.id;
-      if (gis && containerRef.current && !containerRef.current.hasChildNodes()) {
-        gis.renderButton(containerRef.current, {
-          theme: "outline",
-          size: compact ? "small" : "large",
-          shape: "pill",
-          text: "signin_with",
-          width: compact ? 160 : 320,
-        });
-      }
+      if (!gis || !containerRef.current) return;
+      containerRef.current.innerHTML = "";
+      gis.renderButton(containerRef.current, {
+        theme: isDark ? "filled_black" : "outline",
+        size: compact ? "medium" : "large",
+        shape: "pill",
+        text: "continue_with",
+        width: compact ? 220 : 300,
+      });
     };
 
     render();
@@ -159,15 +176,22 @@ export function GoogleSignInButton({
       window.clearTimeout(timeout);
       if (activeHandler === handleCredential) activeHandler = null;
     };
-  }, [redirectTo, compact, router]);
+  }, [redirectTo, compact, router, isDark]);
 
   if (failed) {
     return (
-      <p className="text-sm text-red-400">
+      <p className="text-center text-sm text-status-error">
         Google sign-in is unavailable right now. Please try again later.
       </p>
     );
   }
 
-  return <div ref={containerRef} className="flex justify-center" />;
+  return (
+    <div
+      className="flex min-h-11 items-center justify-center rounded-full"
+      style={{ colorScheme: isDark ? "dark" : "light" }}
+    >
+      <div ref={containerRef} className="flex justify-center" />
+    </div>
+  );
 }

@@ -3,6 +3,7 @@ import { DailyScheduleTable } from "@/components/admin/DailyScheduleTable";
 import { TransactionLogs } from "@/components/admin/TransactionLogs";
 import { WalkInBlockForm } from "@/components/admin/WalkInBlockForm";
 import { DashboardRefresh } from "@/components/admin/DashboardRefresh";
+import { formatCurrency } from "@/lib/utils";
 import type { Booking, Payment, Service } from "@/types";
 
 async function getDashboardData() {
@@ -49,28 +50,19 @@ export default async function AdminDashboardPage() {
   const stats = [
     { label: "Today's appointments", value: String(bookings.length) },
     { label: "Confirmed", value: String(confirmed.length) },
-    {
-      label: "Expected revenue",
-      value: `GH₵${todaysRevenue.toFixed(2)}`,
-    },
+    { label: "Expected revenue", value: formatCurrency(todaysRevenue) },
     { label: "Awaiting payment", value: String(held.length) },
-    {
-      label: "Pending Paystack",
-      value: `GH₵${pendingAmount.toFixed(2)}`,
-    },
+    { label: "Pending Paystack", value: formatCurrency(pendingAmount) },
   ];
 
   return (
     <div className="flex flex-col gap-10">
       <DashboardRefresh />
       <div>
-        <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
-          Admin
-        </p>
-        <h1 className="font-display mt-2 text-5xl leading-none text-neon-silver">
+        <h1 className="font-display text-5xl leading-none text-text-on-dark">
           Schedule
         </h1>
-        <p className="mt-2 text-sm text-muted-gray">
+        <p className="mt-2 text-sm text-text-muted-dark">
           {new Date().toLocaleDateString("en-GH", {
             weekday: "long",
             day: "numeric",
@@ -83,30 +75,32 @@ export default async function AdminDashboardPage() {
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-border-slate bg-surface-charcoal p-4"
+            className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
           >
-            <p className="font-mono text-2xl font-semibold text-savage-gold">
+            <p className="text-xl font-bold tabular-nums text-text-on-dark">
               {stat.value}
             </p>
-            <p className="mt-1 text-xs text-muted-gray">{stat.label}</p>
+            <p className="mt-1 text-xs text-text-muted-dark">{stat.label}</p>
           </div>
         ))}
       </div>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-3xl text-neon-silver">
+        <h2 className="font-display text-3xl text-text-on-dark">
           Block a walk-in slot
         </h2>
         <WalkInBlockForm services={services} />
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-3xl text-neon-silver">Appointments</h2>
+        <h2 className="font-display text-3xl text-text-on-dark">
+          Appointments
+        </h2>
         <DailyScheduleTable bookings={bookings} />
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className="font-display text-3xl text-neon-silver">
+        <h2 className="font-display text-3xl text-text-on-dark">
           Recent Paystack transactions
         </h2>
         <TransactionLogs payments={payments} />

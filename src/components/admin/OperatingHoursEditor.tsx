@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { OperatingHours } from "@/types";
-import { DAY_LABELS } from "@/lib/utils";
+import { DAY_LABELS, cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/lib/utils";
 
 export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
   const router = useRouter();
@@ -43,24 +42,26 @@ export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
   };
 
   return (
-    <div className="flex flex-col divide-y divide-border-slate rounded-xl border border-border-slate bg-surface-charcoal">
+    <div className="flex flex-col divide-y divide-border-dark rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
       {rows.map((row) => (
         <div
           key={row.day_of_week}
           className="flex flex-wrap items-center gap-3 px-4 py-3"
         >
-          <span className="w-24 shrink-0 text-sm text-neon-silver">
+          <span className="w-24 shrink-0 text-sm font-medium text-text-on-dark">
             {DAY_LABELS[row.day_of_week]}
           </span>
 
           <button
             type="button"
-            onClick={() => updateRow(row.day_of_week, { is_closed: !row.is_closed })}
+            onClick={() =>
+              updateRow(row.day_of_week, { is_closed: !row.is_closed })
+            }
             className={cn(
-              "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+              "min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
               row.is_closed
-                ? "border-error-red/40 bg-error-red/10 text-error-red"
-                : "border-success-green/40 bg-success-green/10 text-success-green"
+                ? "border-status-error/40 bg-status-error/10 text-status-error"
+                : "border-status-open/40 bg-status-open/10 text-status-open"
             )}
           >
             {row.is_closed ? "Closed" : "Open"}
@@ -74,16 +75,16 @@ export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
                 onChange={(e) =>
                   updateRow(row.day_of_week, { open_time: e.target.value })
                 }
-                className="rounded-lg border border-border-slate bg-void-black px-2 py-1.5 font-mono text-sm text-neon-silver focus:border-savage-gold focus:outline-none"
+                className="min-h-10 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-2.5 py-1.5 text-sm tabular-nums text-text-on-dark focus:border-accent-gold focus:outline-none"
               />
-              <span className="text-muted-gray">–</span>
+              <span className="text-text-muted-dark">to</span>
               <input
                 type="time"
                 value={row.close_time}
                 onChange={(e) =>
                   updateRow(row.day_of_week, { close_time: e.target.value })
                 }
-                className="rounded-lg border border-border-slate bg-void-black px-2 py-1.5 font-mono text-sm text-neon-silver focus:border-savage-gold focus:outline-none"
+                className="min-h-10 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-2.5 py-1.5 text-sm tabular-nums text-text-on-dark focus:border-accent-gold focus:outline-none"
               />
             </>
           )}
@@ -95,7 +96,7 @@ export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
             onClick={() => saveRow(row.day_of_week)}
             disabled={savingDay === row.day_of_week}
           >
-            {savingDay === row.day_of_week ? "Saving…" : "Save"}
+            {savingDay === row.day_of_week ? "Saving..." : "Save"}
           </Button>
         </div>
       ))}
