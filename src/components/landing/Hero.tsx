@@ -1,16 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { Service } from "@/types";
-import { formatCurrency } from "@/lib/utils";
+import { TimeGreeting } from "@/components/landing/TimeGreeting";
 
-export function Hero({ services }: { services: Service[] }) {
-  const lowest = services.length
-    ? Math.min(...services.map((s) => Number(s.price)))
-    : null;
-
+export function Hero() {
   return (
     <section id="hero">
       <div className="mx-auto w-full max-w-2xl px-5 pb-2 pt-4 sm:grid sm:grid-cols-2 sm:items-center sm:gap-8 sm:px-6 sm:pt-6 lg:max-w-5xl">
+        <div className="pb-5 sm:col-span-2 sm:pb-7">
+          <TimeGreeting />
+        </div>
+
         <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-card)] bg-bg-surface sm:order-2 sm:aspect-square">
           <Image
             src="/images/gallery/gallery-18.jpg"
@@ -24,13 +23,10 @@ export function Hero({ services }: { services: Service[] }) {
 
         <div className="mt-5 sm:order-1 sm:mt-0">
           <h1 className="type-greeting text-text-primary">
-            Haircuts in Ablekuma Fan-Milk
+            Fresh cuts, sharp finish.
           </h1>
           <p className="mt-2 text-base text-text-muted">
-            {lowest !== null && (
-              <span className="tabular-nums">From {formatCurrency(lowest)}. </span>
-            )}
-            Pay online or at the shop.
+            Walk in or book online.
           </p>
           <Link
             href="/booking"
