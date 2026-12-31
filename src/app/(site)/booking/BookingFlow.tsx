@@ -7,7 +7,7 @@ import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { Button } from "@/components/ui/Button";
 import { BookingSteps } from "@/components/booking/BookingSteps";
-import { cn, formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
+import { formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
 
 const DRAFT_KEY = "savage_booking_draft";
 

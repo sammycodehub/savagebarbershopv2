@@ -84,11 +84,13 @@ export function SuccessView({
   }, [bookingId, reference]);
 
   useEffect(() => {
-    load();
-    return () => {
-      runId.current++;
-    };
-  }, [load]);
+  const run = runId;
+  const timer = setTimeout(load, 0);
+  return () => {
+    clearTimeout(timer);
+    run.current++;
+  };
+}, [load]);
 
   const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER;
   const askLink = whatsappNumber ? `https://wa.me/${whatsappNumber}` : null;
