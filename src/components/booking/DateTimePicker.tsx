@@ -1,7 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/Button";
+import { cn, formatIsoTime12Hour, SHOP_TIMEZONE } from "@/lib/utils";
+
+const PERIODS = [
+  { label: "Morning", from: 0, to: 12 },
+  { label: "Afternoon", from: 12, to: 17 },
+  { label: "Evening", from: 17, to: 24 },
+];
+
+function shopHour(iso: string) {
+  return Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: SHOP_TIMEZONE,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(new Date(iso))
+  );
+}
 
 function nextDays(count: number) {
   return Array.from({ length: count }, (_, i) => {
@@ -35,10 +52,12 @@ export function DateTimePicker({
   const requestKey = `${serviceId}:${selectedDate}`;
   const [result, setResult] = useState<FetchResult | null>(null);
   const [showSkeleton, setShowSkeleton] = useState(false);
+  const [retries, setRetries] = useState(0);
 
   const activeMonthLabel = useMemo(() => {
     const match = days.find((d) => d.toISOString().slice(0, 10) === selectedDate);
     return (match ?? days[0]).toLocaleDateString("en-GH", {
+      timeZone: SHOP_TIMEZONE,
       month: "long",
       year: "numeric",
     });
@@ -79,7 +98,7 @@ export function DateTimePicker({
       cancelled = true;
       window.clearTimeout(skeletonTimer);
     };
-  }, [serviceId, selectedDate, requestKey, reloadKey]);
+  }, [serviceId, selectedDate, requestKey, reloadKey, retries]);
 
   const isCurrent = result?.key === requestKey;
   const loading = !isCurrent;
@@ -87,18 +106,11 @@ export function DateTimePicker({
   const error = isCurrent ? result.error : null;
 
   return (
-    <div className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-medium text-text-on-dark">
-          {activeMonthLabel}
-        </span>
-        <span className="text-xs text-text-muted-dark">
-          Only open times shown
-        </span>
-      </div>
+    <div className="flex flex-col gap-4">
+      <p className="text-sm font-bold text-text-primary">{activeMonthLabel}</p>
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
-        {days.map((day) => {
+      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6">
+        {days.map((day, i) => {
           const value = day.toISOString().slice(0, 10);
           const isSelected = value === selectedDate;
           return (
@@ -108,22 +120,25 @@ export function DateTimePicker({
               aria-pressed={isSelected}
               onClick={() => setSelectedDate(value)}
               className={cn(
-                "flex min-h-16 min-w-[60px] shrink-0 flex-col items-center justify-center rounded-full border px-3 py-2 transition-colors",
+                "flex min-h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-[var(--radius-card)] border px-2 py-2 transition-colors",
                 isSelected
-                  ? "border-accent-gold bg-accent-gold text-bg-canvas"
-                  : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
               )}
             >
-              <span
-                className={cn(
-                  "text-[11px] font-medium",
-                  isSelected ? "text-bg-canvas/80" : "text-text-muted-dark"
-                )}
-              >
-                {day.toLocaleDateString("en-GH", { weekday: "short" })}
+              <span className="text-xs font-medium">
+                {i === 0
+                  ? "Today"
+                  : day.toLocaleDateString("en-GH", {
+                      timeZone: SHOP_TIMEZONE,
+                      weekday: "short",
+                    })}
               </span>
-              <span className="mt-0.5 text-base font-bold tabular-nums">
-                {day.getDate()}
+              <span className="mt-0.5 text-lg font-bold tabular-nums">
+                {day.toLocaleDateString("en-GH", {
+                  timeZone: SHOP_TIMEZONE,
+                  day: "numeric",
+                })}
               </span>
             </button>
           );
@@ -139,55 +154,75 @@ export function DateTimePicker({
           {Array.from({ length: 8 }).map((_, i) => (
             <div
               key={i}
-              className="h-11 animate-pulse rounded-full border border-border-dark bg-bg-surface"
+              className="h-11 animate-pulse rounded-full border border-border-subtle bg-bg-surface"
             />
           ))}
         </div>
       )}
 
       {error && (
-        <p
+        <div
           role="alert"
-          className="rounded-[var(--radius-input)] border border-status-error/40 bg-status-error/10 px-4 py-3 text-sm text-status-error"
+          className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-status-error/40 bg-status-error/10 p-4"
         >
-          {error}
-        </p>
+          <p className="text-sm text-status-error">{error}</p>
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => {
+              setResult(null);
+              setRetries((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </div>
       )}
 
       {!loading && !error && slots.length === 0 && (
-        <p className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface px-4 py-5 text-sm text-text-muted-dark">
+        <p className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface px-4 py-5 text-sm text-text-muted">
           No open slots on this date. Pick another day above.
         </p>
       )}
 
-      {!loading && !error && slots.length > 0 && (
-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
-          {slots.map((slot) => {
-            const isSelected = slot === selectedSlot;
-            const time = new Date(slot).toLocaleTimeString("en-GH", {
-              hour: "numeric",
-              minute: "2-digit",
-              hour12: true,
-            });
-            return (
-              <button
-                key={slot}
-                type="button"
-                aria-pressed={isSelected}
-                onClick={() => onSelectSlot(slot)}
-                className={cn(
-                  "min-h-11 rounded-full border px-3 py-2 text-sm font-semibold tabular-nums transition-colors",
-                  isSelected
-                    ? "border-accent-gold bg-accent-gold text-bg-canvas"
-                    : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
-                )}
-              >
-                {time}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {!loading &&
+        !error &&
+        PERIODS.map((period) => {
+          const periodSlots = slots.filter((slot) => {
+            const hour = shopHour(slot);
+            return hour >= period.from && hour < period.to;
+          });
+          if (periodSlots.length === 0) return null;
+
+          return (
+            <div key={period.label}>
+              <h3 className="mb-2 text-sm font-medium text-text-muted">
+                {period.label}
+              </h3>
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                {periodSlots.map((slot) => {
+                  const isSelected = slot === selectedSlot;
+                  return (
+                    <button
+                      key={slot}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => onSelectSlot(slot)}
+                      className={cn(
+                        "min-h-11 rounded-full border px-2 text-sm font-bold tabular-nums transition-colors",
+                        isSelected
+                          ? "border-accent bg-accent text-accent-foreground"
+                          : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
+                      )}
+                    >
+                      {formatIsoTime12Hour(slot)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
     </div>
   );
 }

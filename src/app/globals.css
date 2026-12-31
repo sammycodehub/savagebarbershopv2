@@ -141,8 +141,11 @@
   --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
 }
 
-* {
-  border-color: var(--border-subtle);
+/* In the base layer so that border-* utilities can override it */
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
 }
 
 html {
@@ -259,19 +262,47 @@ p {
   display: none;
 }
 
-@keyframes splash-mark {
-  0% {
+/* Greeting fades in once the browser clock resolves it */
+@keyframes greeting-in {
+  from {
     opacity: 0;
-    transform: scale(0.95);
   }
-  100% {
+  to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
-.animate-splash-mark {
-  animation: splash-mark 420ms var(--ease-standard) both;
+.greeting-in {
+  animation: greeting-in var(--duration-base) var(--ease-standard) both;
+}
+
+/* Holds briefly, then fades and stops blocking taps */
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.splash-screen {
+  animation: splash-out 300ms var(--ease-standard) 900ms forwards;
+}
+
+/* Installed app only: no pinch or double-tap zoom, no rubber-band scroll.
+   The website in a browser tab can still be zoomed. */
+@media (display-mode: standalone) {
+  html {
+    touch-action: pan-x pan-y;
+    overflow-x: clip;
+    overscroll-behavior: none;
+  }
+}
+
+/* iPhones zoom into any field with text under 16px */
+input,
+select,
+textarea {
+  font-size: 16px !important;
 }
 
 ::selection {
@@ -279,9 +310,11 @@ p {
   color: var(--accent-text);
 }
 
-:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--text-primary);
+    outline-offset: 2px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

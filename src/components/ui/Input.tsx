@@ -24,14 +24,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           id={inputId}
           className={cn(
             "min-h-12 w-full rounded-[var(--radius-input)] border border-border-dark bg-bg-surface px-4 py-3 text-[15px] text-text-on-dark placeholder:text-text-muted-dark/70",
-            "focus:border-accent-gold focus:outline-none transition-colors",
+            "focus:border-accent-gold transition-colors",
             error && "border-status-error focus:border-status-error",
             className
           )}
           aria-invalid={!!error}
+          aria-describedby={error ? `${inputId}-error` : undefined}
           {...props}
         />
-        {error && <p className="text-sm text-status-error">{error}</p>}
+        {error && (
+          <p id={`${inputId}-error`} className="text-sm text-status-error">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

@@ -1,0 +1,3756 @@
+diff --git a/data/services_seed.csv b/data/services_seed.csv
+index 9dbc1ea..5363407 100644
+--- a/data/services_seed.csv
++++ b/data/services_seed.csv
+@@ -1,7 +1,19 @@
+ service_id,service_name,duration_mins,price,day_of_week,open_time,close_time
+-SVC-001,Classic Haircut,30,50,1,09:00,19:00
+-SVC-002,Skin Fade,45,70,2,09:00,19:00
+-SVC-003,Beard Trim,20,30,3,09:00,19:00
+-SVC-004,Haircut + Beard Combo,60,90,4,09:00,19:00
+-SVC-005,Hot Towel Shave,30,60,5,09:00,20:00
+-SVC-006,Kids Haircut (Under 12),25,40,6,09:00,20:00
++SVC-001,Kids Tapper Fade,30,15,,,
++SVC-002,Kids Tapper Fade (Black Dye),45,25,,,
++SVC-003,Kids Tapper Fade (Color Dye),60,40,,,
++SVC-004,Kids Fade,30,15,,,
++SVC-005,Kids Fade (Black Dye),45,25,,,
++SVC-006,Kids Fade (Color Dye),60,40,,,
++SVC-007,Kids Perm Cut (Black Dye),60,50,,,
++SVC-008,Kids Home Service,60,35,,,
++SVC-010,Adults Tapper Fade,30,25,,,
++SVC-011,Adults Tapper Fade (Black Dye),45,40,,,
++SVC-012,Adults Tapper Fade (Color Dye),60,60,,,
++SVC-013,Adults Fade,30,25,,,
++SVC-014,Adults Fade (Black Dye),45,40,,,
++SVC-015,Adults Fade (Color Dye),60,60,,,
++SVC-016,Adults Perm Cut (Black Dye),60,70,,,
++SVC-017,Adults Home Service (Tier 1),60,50,,,
++SVC-018,Adults Home Service (Tier 2),60,100,,,
++SVC-019,Adults Home Service (Tier 3),60,150,,,
+diff --git a/public/images/splash-logo.svg b/public/images/splash-logo.svg
+new file mode 100644
+index 0000000..b961821
+--- /dev/null
++++ b/public/images/splash-logo.svg
+@@ -0,0 +1,6 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="#FFD70E" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
++  <!-- Placeholder mark. Replace this file with the shop's logo. -->
++  <circle cx="6" cy="6" r="3"/>
++  <circle cx="6" cy="18" r="3"/>
++  <path d="M8.1 8.1 12 12M20 4 8.1 15.9M14.8 14.8 20 20"/>
++</svg>
+diff --git a/public/offline.html b/public/offline.html
+new file mode 100644
+index 0000000..1cbdba9
+--- /dev/null
++++ b/public/offline.html
+@@ -0,0 +1,35 @@
++<!doctype html>
++<html lang="en">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
++<meta name="theme-color" content="#050505">
++<title>No internet connection</title>
++<style>
++  html, body { margin: 0; height: 100%; background: #050505; color: #F7F4EC;
++    font-family: system-ui, -apple-system, sans-serif; touch-action: pan-x pan-y; }
++  div { position: fixed; inset: 0; display: flex; flex-direction: column;
++    align-items: center; justify-content: center; padding: 24px; text-align: center; }
++  .splash { gap: 24px; background: #050505; z-index: 1;
++    animation: out 300ms ease 900ms forwards; }
++  @keyframes out { to { opacity: 0; visibility: hidden; } }
++  h1 { margin: 0 0 8px; font-size: 1.5rem; }
++  p { margin: 0; color: #A8A49B; line-height: 1.5; }
++  button { margin-top: 32px; width: 100%; max-width: 360px; min-height: 56px;
++    border: 0; border-radius: 9999px; background: #FFD70E; color: #050505;
++    font: 700 1rem system-ui, -apple-system, sans-serif; }
++</style>
++</head>
++<body>
++  <div class="splash" aria-hidden="true">
++    <img src="/images/splash-logo.svg" alt="" width="96" height="96">
++    <strong style="font: 600 1.875rem Georgia, serif">Savage Lifestyle</strong>
++  </div>
++  <div role="alert">
++    <h1>Oops, no connection</h1>
++    <p>Please check your internet connection, then try again.</p>
++    <button type="button" onclick="location.reload()">Try again</button>
++  </div>
++  <script>addEventListener("online", function () { location.reload(); });</script>
++</body>
++</html>
+diff --git a/public/sw.js b/public/sw.js
+index 5106472..5551f3c 100644
+--- a/public/sw.js
++++ b/public/sw.js
+@@ -1,9 +1,15 @@
+-const CACHE_NAME = "savage-v1";
++const CACHE_NAME = "savage-v2";
++const OFFLINE_FILES = ["/offline.html", "/images/splash-logo.svg"];
+ const STATIC_PREFIXES = ["/_next/static/", "/icons/", "/images/"];
+ const STATIC_EXTENSIONS = [".js", ".css", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico"];
+ 
+-self.addEventListener("install", () => {
+-  self.skipWaiting();
++self.addEventListener("install", (event) => {
++  event.waitUntil(
++    caches
++      .open(CACHE_NAME)
++      .then((cache) => cache.addAll(OFFLINE_FILES))
++      .then(() => self.skipWaiting())
++  );
+ });
+ 
+ self.addEventListener("activate", (event) => {
+@@ -46,18 +52,11 @@ self.addEventListener("fetch", (event) => {
+     return;
+   }
+ 
+-  // Network-first for pages and API calls — always fresh booking data.
+-  event.respondWith(
+-    fetch(request)
+-      .then((response) => {
+-        if (response.ok && request.headers.get("accept")?.includes("text/html")) {
+-          const clone = response.clone();
+-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+-        }
+-        return response;
+-      })
+-      .catch(() =>
+-        caches.match(request).then((cached) => cached || Response.error())
+-      )
+-  );
++  // Pages always come from the network, so prices and times are never stale
++  // and no signed-in page is stored. With no connection, show the offline page.
++  if (request.mode === "navigate") {
++    event.respondWith(
++      fetch(request).catch(() => caches.match("/offline.html"))
++    );
++  }
+ });
+diff --git a/src/app/(site)/account/page.tsx b/src/app/(site)/account/page.tsx
+index 3203884..2a57529 100644
+--- a/src/app/(site)/account/page.tsx
++++ b/src/app/(site)/account/page.tsx
+@@ -4,16 +4,44 @@ import { useEffect, useState } from "react";
+ import Link from "next/link";
+ import { useRouter } from "next/navigation";
+ import type { User } from "@supabase/supabase-js";
+-import { ChevronRight, LogOut, ShieldCheck, FileText, ClipboardList } from "lucide-react";
++import { ChevronRight, LogOut, ShieldCheck, FileText, ClipboardList, Store } from "lucide-react";
+ import { createClient } from "@/lib/supabase/client";
+ import { GoogleSignInButton } from "@/components/booking/GoogleSignInButton";
+ import { Button } from "@/components/ui/Button";
+ 
++const ADMIN_LINK = { href: "/admin/dashboard", label: "Manage shop", icon: Store };
++
++const LINKS = [
++  { href: "/my-bookings", label: "My bookings", icon: ClipboardList },
++  { href: "/privacy", label: "Privacy policy", icon: ShieldCheck },
++  { href: "/terms", label: "Terms and data protection", icon: FileText },
++];
++
+ export default function AccountPage() {
+   const router = useRouter();
+   const [user, setUser] = useState<User | null>(null);
+   const [checked, setChecked] = useState(false);
+   const [signingOut, setSigningOut] = useState(false);
++  const [adminId, setAdminId] = useState<string | null>(null);
++  const isAdmin = !!user && adminId === user.id;
++
++  // Only decides whether to show the link. The admin pages check the role
++  // again on the server.
++  useEffect(() => {
++    if (!user) return;
++    let cancelled = false;
++    createClient()
++      .from("profiles")
++      .select("role")
++      .eq("id", user.id)
++      .single()
++      .then(({ data }) => {
++        if (!cancelled && data?.role === "admin") setAdminId(user.id);
++      });
++    return () => {
++      cancelled = true;
++    };
++  }, [user]);
+ 
+   useEffect(() => {
+     const supabase = createClient();
+@@ -43,106 +71,62 @@ export default function AccountPage() {
+   };
+ 
+   return (
+-    <main className="mx-auto max-w-2xl px-4 pb-32 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+-      <h1 className="font-display text-5xl leading-none text-text-on-dark sm:text-6xl">
+-        Account
+-      </h1>
++    <main className="mx-auto max-w-2xl px-5 pb-32 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
++      <h1 className="type-greeting text-text-primary">Account</h1>
+ 
+-      <div className="mt-6 flex flex-col gap-4">
++      <div className="mt-5 flex flex-col gap-4">
+         {!checked && (
+-          <div className="h-32 animate-pulse rounded-[var(--radius-card)] border border-border-dark bg-bg-surface" />
++          <div className="card-elevated h-32 animate-pulse rounded-[var(--radius-card)]" />
+         )}
+ 
+         {checked && user && (
+-          <section className="flex flex-col gap-5 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-            <div>
+-              <p className="text-xs font-medium text-text-muted-dark">
+-                Signed in with Google
+-              </p>
+-              <p className="mt-1 text-lg font-semibold text-text-on-dark">
++          <section className="card-elevated flex flex-col gap-4 rounded-[var(--radius-card)] p-5">
++            <div className="min-w-0">
++              <h2 className="type-card-title break-words text-text-primary">
+                 {user.user_metadata?.full_name ?? "Customer"}
+-              </p>
++              </h2>
+               {user.email && (
+-                <p className="mt-0.5 text-sm text-text-muted-dark">
++                <p className="mt-0.5 break-words text-sm text-text-muted">
+                   {user.email}
+                 </p>
+               )}
+             </div>
+-
+             <Button
+               variant="secondary"
+-              size="md"
+               disabled={signingOut}
+               onClick={handleSignOut}
+-              className="w-full sm:w-auto"
++              className="w-full sm:w-auto sm:self-start"
+             >
+               <LogOut size={16} aria-hidden="true" />
+-              {signingOut ? "Signing out..." : "Sign out"}
++              {signingOut ? "Signing out…" : "Sign out"}
+             </Button>
+           </section>
+         )}
+ 
+         {checked && !user && (
+-          <section className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-            <div>
+-              <h2 className="text-lg font-semibold text-text-on-dark">
+-                Sign in with Google
+-              </h2>
+-              <p className="mt-1 text-sm leading-relaxed text-text-muted-dark">
+-                Sign in to view your past and upcoming bookings and prefill your
+-                checkout details. You can still browse and book as a guest.
+-              </p>
+-            </div>
++          <section className="card-elevated flex flex-col gap-4 rounded-[var(--radius-card)] p-5">
++            <p className="text-sm leading-relaxed text-text-muted">
++              Sign in with Google to see your bookings and have your details
++              filled in. You can also book without signing in.
++            </p>
+             <GoogleSignInButton redirectTo="/account" />
+           </section>
+         )}
+ 
+-        <section className="overflow-hidden rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
+-          <Link
+-            href="/my-bookings"
+-            className="flex min-h-14 items-center justify-between gap-3 border-b border-border-dark px-4 py-3 text-sm font-medium text-text-on-dark transition-colors hover:bg-bg-surface-hover"
+-          >
+-            <span className="flex items-center gap-3">
+-              <ClipboardList
+-                size={18}
+-                className="text-accent-gold"
+-                aria-hidden="true"
+-              />
+-              My bookings
+-            </span>
+-            <ChevronRight size={18} className="text-text-muted-dark" aria-hidden="true" />
+-          </Link>
+-
+-          <Link
+-            href="/privacy"
+-            className="flex min-h-14 items-center justify-between gap-3 border-b border-border-dark px-4 py-3 text-sm font-medium text-text-on-dark transition-colors hover:bg-bg-surface-hover"
+-          >
+-            <span className="flex items-center gap-3">
+-              <ShieldCheck
+-                size={18}
+-                className="text-accent-gold"
+-                aria-hidden="true"
+-              />
+-              Privacy policy
+-            </span>
+-            <ChevronRight size={18} className="text-text-muted-dark" aria-hidden="true" />
+-          </Link>
+-
+-          <Link
+-            href="/terms"
+-            className="flex min-h-14 items-center justify-between gap-3 px-4 py-3 text-sm font-medium text-text-on-dark transition-colors hover:bg-bg-surface-hover"
+-          >
+-            <span className="flex items-center gap-3">
+-              <FileText
+-                size={18}
+-                className="text-accent-gold"
+-                aria-hidden="true"
+-              />
+-              Terms and data protection
+-            </span>
+-            <ChevronRight size={18} className="text-text-muted-dark" aria-hidden="true" />
+-          </Link>
+-        </section>
++        <ul className="card-elevated divide-y divide-border-subtle overflow-hidden rounded-[var(--radius-card)]">
++          {(isAdmin ? [ADMIN_LINK, ...LINKS] : LINKS).map(({ href, label, icon: Icon }) => (
++            <li key={href}>
++              <Link
++                href={href}
++                className="flex min-h-14 items-center gap-3 px-4 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover focus-visible:-outline-offset-2"
++              >
++                <Icon size={18} className="text-text-muted" aria-hidden="true" />
++                <span className="flex-1">{label}</span>
++                <ChevronRight size={18} className="text-text-muted" aria-hidden="true" />
++              </Link>
++            </li>
++          ))}
++        </ul>
+       </div>
+     </main>
+   );
+diff --git a/src/app/(site)/booking/BookingFlow.tsx b/src/app/(site)/booking/BookingFlow.tsx
+index 6464a87..e7622a2 100644
+--- a/src/app/(site)/booking/BookingFlow.tsx
++++ b/src/app/(site)/booking/BookingFlow.tsx
+@@ -6,7 +6,8 @@ import type { Service } from "@/types";
+ import { ServiceSelector } from "@/components/booking/ServiceSelector";
+ import { DateTimePicker } from "@/components/booking/DateTimePicker";
+ import { Button } from "@/components/ui/Button";
+-import { formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
++import { BookingSteps } from "@/components/booking/BookingSteps";
++import { cn, formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
+ 
+ const DRAFT_KEY = "savage_booking_draft";
+ 
+@@ -119,28 +120,27 @@ export function BookingFlow({
+     }
+   };
+ 
++  const currentStep = selectedService && !changingService ? 1 : 0;
++
+   return (
+-    <div className="flex flex-col gap-7">
++    <div className="flex flex-col gap-6">
++      <BookingSteps current={currentStep} />
++
+       {selectedService && !changingService ? (
+-        <section className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4">
++        <section className="card-elevated flex items-center justify-between gap-4 rounded-[var(--radius-card)] py-3 pl-4 pr-3">
+           <div className="min-w-0">
+-            <p className="text-xs font-medium text-text-muted-dark">
+-              Selected service
+-            </p>
+-            <p className="mt-0.5 truncate text-base font-semibold text-text-on-dark">
++            <h2 className="type-card-title break-words text-text-primary">
+               {selectedService.service_name}
+-            </p>
+-            <p className="mt-0.5 text-sm text-text-muted-dark">
+-              {formatDuration(selectedService.duration_mins)} ·{" "}
+-              <span className="font-semibold tabular-nums text-text-on-dark">
+-                {formatCurrency(selectedService.price)}
+-              </span>
++            </h2>
++            <p className="mt-0.5 text-sm tabular-nums text-text-muted">
++              {formatDuration(selectedService.duration_mins)},{" "}
++              {formatCurrency(selectedService.price)}
+             </p>
+           </div>
+           <button
+             type="button"
+             onClick={() => setChangingService(true)}
+-            className="min-h-11 shrink-0 rounded-full border border-border-dark px-4 text-sm font-medium text-text-on-dark transition-colors hover:border-text-muted-dark hover:bg-bg-surface-hover"
++            className="min-h-11 shrink-0 rounded-full border border-border-strong px-4 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+           >
+             Change
+           </button>
+@@ -148,14 +148,14 @@ export function BookingFlow({
+       ) : (
+         <section>
+           <div className="mb-4 flex items-center justify-between gap-3">
+-            <h2 className="text-lg font-semibold text-text-on-dark">
++            <h2 className="type-heading text-text-primary">
+               Choose a service
+             </h2>
+             {selectedService && (
+               <button
+                 type="button"
+                 onClick={() => setChangingService(false)}
+-                className="min-h-10 text-sm font-medium text-text-muted-dark hover:text-text-on-dark"
++                className="min-h-11 px-2 text-sm font-bold text-text-muted hover:text-text-primary"
+               >
+                 Cancel
+               </button>
+@@ -176,7 +176,7 @@ export function BookingFlow({
+ 
+       {selectedService && !changingService && (
+         <section>
+-          <h2 className="mb-3 text-lg font-semibold text-text-on-dark">
++          <h2 className="type-heading mb-3 text-text-primary">
+             Pick a date and time
+           </h2>
+           {slotTakenMessage && (
+@@ -211,24 +211,22 @@ export function BookingFlow({
+ 
+       {/* Sticky frosted-glass booking bar (replaces bottom nav) */}
+       <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+-        <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-4 rounded-full px-4 py-2.5">
+-          <div className="min-w-0 pl-1">
++        <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
++          <div className="min-w-0" aria-live="polite">
+             {selectedService ? (
+               <>
+-                <p className="truncate text-sm font-semibold tabular-nums text-text-on-dark">
+-                  {formatCurrency(selectedService.price)}
++                <p className="truncate text-sm font-bold tabular-nums text-text-primary">
+                   {selectedSlot
+-                    ? ` · ${formatDateTimeLabel(selectedSlot)}`
+-                    : ""}
++                    ? formatDateTimeLabel(selectedSlot)
++                    : "Pick a time"}
+                 </p>
+-                <p className="truncate text-xs text-text-muted-dark">
++                <p className="truncate text-xs tabular-nums text-text-muted">
++                  {formatCurrency(selectedService.price)},{" "}
+                   {selectedService.service_name}
+                 </p>
+               </>
+             ) : (
+-              <p className="text-sm text-text-muted-dark">
+-                Select a service to continue
+-              </p>
++              <p className="text-sm text-text-muted">Pick a service</p>
+             )}
+           </div>
+ 
+@@ -238,7 +236,7 @@ export function BookingFlow({
+             onClick={handleContinue}
+             className="shrink-0"
+           >
+-            {submitting ? "Holding slot..." : "Continue"}
++            {submitting ? "Holding slot…" : "Continue"}
+           </Button>
+         </div>
+       </div>
+diff --git a/src/app/(site)/booking/checkout/CheckoutForm.tsx b/src/app/(site)/booking/checkout/CheckoutForm.tsx
+index 4596eac..74043f0 100644
+--- a/src/app/(site)/booking/checkout/CheckoutForm.tsx
++++ b/src/app/(site)/booking/checkout/CheckoutForm.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useEffect, useState } from "react";
++import { useCallback, useEffect, useState } from "react";
+ import { useRouter } from "next/navigation";
+ import Link from "next/link";
+ import type { User } from "@supabase/supabase-js";
+@@ -11,9 +11,11 @@ import { GoogleSignInButton } from "@/components/booking/GoogleSignInButton";
+ import { PaymentMethodSelector } from "@/components/booking/PaymentMethodSelector";
+ import { Input } from "@/components/ui/Input";
+ import { Button } from "@/components/ui/Button";
++import { BookingSteps } from "@/components/booking/BookingSteps";
+ import { formatCurrency, formatDateTimeLabel } from "@/lib/utils";
+ 
+ type BookingWithService = Booking & { service: Service };
++type FieldErrors = Partial<Record<"fullName" | "phoneNumber" | "email", string>>;
+ 
+ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+   const router = useRouter();
+@@ -30,6 +32,8 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+ 
+   const [submitting, setSubmitting] = useState(false);
+   const [formError, setFormError] = useState<string | null>(null);
++  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
++  const handleExpire = useCallback(() => setExpired(true), []);
+ 
+   useEffect(() => {
+     fetch(`/api/bookings/${bookingId}`)
+@@ -55,16 +59,24 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+     if (!booking || submitting) return;
+     setFormError(null);
+ 
+-    if (!user && !fullName.trim()) {
+-      setFormError("Enter your name.");
+-      return;
+-    }
++    const form = e.currentTarget as HTMLFormElement;
++    const emailInput = form.elements.namedItem("email") as HTMLInputElement | null;
++    const errors: FieldErrors = {};
++    if (!user && !fullName.trim()) errors.fullName = "Enter your name.";
+     if (!phoneNumber.trim()) {
+-      setFormError("Enter a phone number so we can reach you.");
+-      return;
++      errors.phoneNumber = "Enter a phone number so we can reach you.";
+     }
+-    if (paymentMethod === "pay_online" && !email.trim()) {
+-      setFormError("Enter an email for your payment receipt.");
++    if (paymentMethod === "pay_online") {
++      if (!email.trim()) {
++        errors.email = "Enter an email for your payment receipt.";
++      } else if (emailInput && !emailInput.validity.valid) {
++        errors.email = "Check the email address, for example name@example.com.";
++      }
++    }
++    setFieldErrors(errors);
++    const firstInvalid = Object.keys(errors)[0];
++    if (firstInvalid) {
++      (form.elements.namedItem(firstInvalid) as HTMLInputElement | null)?.focus();
+       return;
+     }
+ 
+@@ -129,11 +141,11 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+ 
+   if (loadError) {
+     return (
+-      <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-6 text-center">
++      <div className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-6 text-center">
+         <p className="text-sm text-status-error">{loadError}</p>
+         <Link
+           href="/booking"
+-          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-accent-gold underline underline-offset-4"
++          className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-text-primary underline underline-offset-4"
+         >
+           Start a new booking
+         </Link>
+@@ -143,13 +155,13 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+ 
+   if (expired) {
+     return (
+-      <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-6 text-center">
++      <div className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-6 text-center">
+         <p className="text-sm text-status-warning">
+           Your 10-minute hold expired and the slot has been released.
+         </p>
+         <Link
+           href="/booking"
+-          className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-accent-gold underline underline-offset-4"
++          className="mt-4 inline-flex min-h-11 items-center text-sm font-bold text-text-primary underline underline-offset-4"
+         >
+           Choose another time
+         </Link>
+@@ -160,45 +172,63 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+   if (!booking) {
+     return (
+       <div className="flex flex-col gap-4" aria-busy="true">
+-        <div className="h-28 animate-pulse rounded-[var(--radius-card)] border border-border-dark bg-bg-surface" />
+-        <div className="h-12 animate-pulse rounded-[var(--radius-input)] border border-border-dark bg-bg-surface" />
+-        <div className="h-12 animate-pulse rounded-[var(--radius-input)] border border-border-dark bg-bg-surface" />
++        <div className="h-28 animate-pulse rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface" />
++        <div className="h-12 animate-pulse rounded-[var(--radius-input)] border border-border-subtle bg-bg-surface" />
++        <div className="h-12 animate-pulse rounded-[var(--radius-input)] border border-border-subtle bg-bg-surface" />
+       </div>
+     );
+   }
+ 
+   return (
+-    <div className="flex flex-col gap-6 pb-28">
++    <div className="flex flex-col gap-5">
+       <div>
+-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+-          Checkout
+-        </h1>
+-        {booking.held_until && (
+-          <div className="mt-3">
++        <h1 className="type-greeting text-text-primary">Your details</h1>
++        <div className="mt-4">
++          <BookingSteps current={2} />
++        </div>
++      </div>
++
++      <section
++        aria-label="Your booking"
++        className="card-elevated rounded-[var(--radius-card)] p-4"
++      >
++        <div className="flex items-start justify-between gap-4">
++          <div className="min-w-0">
++            <h2 className="type-card-title break-words text-text-primary">
++              {booking.service.service_name}
++            </h2>
++            <p className="mt-0.5 text-sm text-text-muted">
++              {formatDateTimeLabel(booking.appointment_timestamp)}
++            </p>
++          </div>
++          <p className="shrink-0 text-base font-bold tabular-nums text-text-primary">
++            {formatCurrency(booking.service.price)}
++          </p>
++        </div>
++
++        <div className="mt-3 border-t border-border-subtle pt-3">
++          {booking.held_until && (
+             <CountdownTimer
+               heldUntil={booking.held_until}
+-              onExpire={() => setExpired(true)}
++              onExpire={handleExpire}
+             />
+-          </div>
+-        )}
+-      </div>
+-
+-      <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-        <p className="text-xs font-medium text-text-muted-dark">Your booking</p>
+-        <p className="mt-1 text-xl font-semibold text-text-on-dark">
+-          {booking.service.service_name}
+-        </p>
+-        <p className="mt-1 text-sm text-text-muted-dark">
+-          {formatDateTimeLabel(booking.appointment_timestamp)}
+-        </p>
+-        <p className="mt-2 text-lg font-bold tabular-nums text-text-on-dark">
+-          {formatCurrency(booking.service.price)}
+-        </p>
+-      </div>
++          )}
++          <Link
++            href={`/booking?service=${booking.service_id}`}
++            className="inline-flex min-h-11 items-center text-sm font-bold text-text-primary underline underline-offset-4"
++          >
++            Pick a different time
++          </Link>
++          <p className="text-xs text-text-muted">
++            This time stays held until the timer ends, so it will not show in
++            the list.
++          </p>
++        </div>
++      </section>
+ 
+       {!user && (
+-        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4">
+-          <p className="text-sm text-text-muted-dark">
++        <div className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-4">
++          <p className="text-sm text-text-muted">
+             Sign in with Google to save this booking to your account, or enter
+             your details below as a guest.
+           </p>
+@@ -209,11 +239,13 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+         </div>
+       )}
+ 
+-      <form id="checkout-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
++      <form id="checkout-form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+         {!user && (
+           <Input
+             label="Full name"
+             name="fullName"
++            autoComplete="name"
++            error={fieldErrors.fullName}
+             value={fullName}
+             onChange={(e) => setFullName(e.target.value)}
+             placeholder="Kwame Mensah"
+@@ -224,6 +256,8 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+           label="Phone number"
+           name="phoneNumber"
+           type="tel"
++          autoComplete="tel"
++          error={fieldErrors.phoneNumber}
+           value={phoneNumber}
+           onChange={(e) => setPhoneNumber(e.target.value)}
+           placeholder="024 123 4567"
+@@ -231,7 +265,7 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+         />
+ 
+         <div className="mt-2 flex flex-col gap-3">
+-          <h2 className="text-sm font-semibold text-text-on-dark">
++          <h2 className="text-sm font-bold text-text-primary">
+             Payment method
+           </h2>
+           <PaymentMethodSelector
+@@ -245,6 +279,9 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+             label="Email for payment receipt"
+             name="email"
+             type="email"
++            autoComplete="email"
++            spellCheck={false}
++            error={fieldErrors.email}
+             value={email}
+             onChange={(e) => setEmail(e.target.value)}
+             placeholder="you@example.com"
+@@ -261,12 +298,24 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+           </p>
+         )}
+ 
++        <p className="text-xs leading-relaxed text-text-muted">
++          By booking, you agree to our{" "}
++          <Link href="/terms" target="_blank" className="text-text-primary underline underline-offset-4">
++            Terms
++          </Link>{" "}
++          and{" "}
++          <Link href="/privacy" target="_blank" className="text-text-primary underline underline-offset-4">
++            Privacy policy
++          </Link>
++          .
++        </p>
++
+         {/* Sticky frosted-glass checkout bar */}
+         <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
+           <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-4 rounded-full px-4 py-2.5">
+             <div className="min-w-0 pl-1">
+-              <p className="text-xs text-text-muted-dark">Total</p>
+-              <p className="text-sm font-bold tabular-nums text-text-on-dark">
++              <p className="text-xs text-text-muted">Total</p>
++              <p className="text-sm font-bold tabular-nums text-text-primary">
+                 {formatCurrency(booking.service.price)}
+               </p>
+             </div>
+@@ -277,7 +326,7 @@ export function CheckoutForm({ bookingId }: { bookingId: string }) {
+               className="shrink-0"
+             >
+               {submitting
+-                ? "Processing..."
++                ? "Processing…"
+                 : paymentMethod === "pay_online"
+                   ? "Pay with Paystack"
+                   : "Confirm booking"}
+diff --git a/src/app/(site)/booking/checkout/page.tsx b/src/app/(site)/booking/checkout/page.tsx
+index 5b470e9..3ec543e 100644
+--- a/src/app/(site)/booking/checkout/page.tsx
++++ b/src/app/(site)/booking/checkout/page.tsx
+@@ -19,7 +19,7 @@ export default async function CheckoutPage({
+   }
+ 
+   return (
+-    <main className="mx-auto max-w-md px-6 py-16">
++    <main className="mx-auto max-w-md px-5 pb-32 pt-5 sm:px-6 sm:pt-10">
+       <CheckoutForm bookingId={booking} />
+     </main>
+   );
+diff --git a/src/app/(site)/booking/page.tsx b/src/app/(site)/booking/page.tsx
+index b61adc6..c614ef7 100644
+--- a/src/app/(site)/booking/page.tsx
++++ b/src/app/(site)/booking/page.tsx
+@@ -25,16 +25,13 @@ export default async function BookingPage({
+   const preselectedId = service ? Number(service) : null;
+ 
+   return (
+-    <main className="mx-auto max-w-2xl px-4 pb-36 pt-8 sm:px-6 sm:pt-12">
+-      <h1 className="font-display text-5xl leading-none text-text-on-dark sm:text-6xl">
+-        Book a cut
+-      </h1>
+-      <p className="mt-2 max-w-md text-sm leading-relaxed text-text-muted-dark">
+-        Pick a service and a time. Your slot is held for 10 minutes while you
+-        finish checkout.
++    <main className="mx-auto max-w-2xl px-5 pb-36 pt-5 sm:px-6 sm:pt-10">
++      <h1 className="type-greeting text-text-primary">Book a cut</h1>
++      <p className="mt-1 text-sm text-text-muted">
++        Your time is held for 10 minutes after you continue.
+       </p>
+ 
+-      <div className="mt-8">
++      <div className="mt-5">
+         <BookingFlow services={services} preselectedId={preselectedId} />
+       </div>
+     </main>
+diff --git a/src/app/(site)/booking/success/SuccessView.tsx b/src/app/(site)/booking/success/SuccessView.tsx
+index 4ed7ff1..95eaa2c 100644
+--- a/src/app/(site)/booking/success/SuccessView.tsx
++++ b/src/app/(site)/booking/success/SuccessView.tsx
+@@ -14,6 +14,11 @@ type ViewState = "loading" | "confirmed" | "failed" | "pending";
+ const MAX_VERIFY_ATTEMPTS = 5;
+ const VERIFY_RETRY_MS = 3000;
+ 
++const primaryLink =
++  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-base font-bold text-accent-foreground transition-colors hover:bg-accent-hover";
++const secondaryLink =
++  "inline-flex min-h-12 items-center justify-center rounded-full border border-border-strong px-7 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover";
++
+ export function SuccessView({
+   bookingId,
+   reference,
+@@ -37,16 +42,25 @@ export function SuccessView({
+         );
+       }
+ 
+-      const res = await fetch(`/api/bookings/${bookingId}`);
+-      const data = await res.json();
++      // A dropped connection or server error must not end the loop or leave
++      // the screen on "Confirming", so treat it as "no answer yet".
++      const res = await fetch(`/api/bookings/${bookingId}`).catch(() => null);
++      const data = res ? await res.json().catch(() => null) : null;
+       if (id !== runId.current) return;
+ 
+-      if (!res.ok) {
++      if (res?.status === 404) {
+         setState("failed");
+         setChecking(false);
+         return;
+       }
+ 
++      if (!res?.ok || !data?.booking) {
++        if (attempt < MAX_VERIFY_ATTEMPTS - 1) {
++          await new Promise((r) => setTimeout(r, VERIFY_RETRY_MS));
++        }
++        continue;
++      }
++
+       setBooking(data.booking);
+ 
+       if (data.booking.status === "confirmed") {
+@@ -76,11 +90,17 @@ export function SuccessView({
+     };
+   }, [load]);
+ 
++  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER;
++  const askLink = whatsappNumber ? `https://wa.me/${whatsappNumber}` : null;
++
+   if (state === "loading" || checking) {
+     return (
+-      <div className="flex flex-col items-center gap-4 py-8 text-center">
+-        <div className="h-12 w-12 animate-pulse rounded-full bg-bg-surface" />
+-        <p className="text-sm text-text-muted-dark">Confirming your booking...</p>
++      <div role="status" className="flex flex-col items-center gap-4 py-8 text-center">
++        <div
++          className="h-12 w-12 animate-pulse rounded-full bg-bg-surface-hover"
++          aria-hidden="true"
++        />
++        <p className="text-sm text-text-muted">Confirming your booking…</p>
+       </div>
+     );
+   }
+@@ -88,24 +108,26 @@ export function SuccessView({
+   if (state === "pending") {
+     return (
+       <div className="flex flex-col items-center text-center">
+-        <Clock className="mb-4 text-status-warning" size={44} aria-hidden="true" />
+-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+-          Still confirming
+-        </h1>
+-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
+-          Your booking or payment is taking longer than usual to settle. If you
+-          were charged, it will update shortly.
++        <Clock className="mb-3 text-status-warning" size={44} aria-hidden="true" />
++        <h1 className="type-greeting text-text-primary">Not confirmed yet</h1>
++        <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
++          We could not confirm your booking. Check your connection and try
++          again. If you have already paid, do not pay a second time.
+         </p>
+         <div className="mt-6 flex w-full flex-col gap-3">
+           <Button size="lg" onClick={load} disabled={checking} className="w-full">
+             Check again
+           </Button>
+-          <Link
+-            href="/booking"
+-            className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-text-on-dark underline underline-offset-4"
+-          >
+-            Start a new booking
+-          </Link>
++          {askLink && (
++            <a
++              href={askLink}
++              target="_blank"
++              rel="noopener noreferrer"
++              className={secondaryLink}
++            >
++              Message the shop on WhatsApp
++            </a>
++          )}
+         </div>
+       </div>
+     );
+@@ -114,27 +136,35 @@ export function SuccessView({
+   if (state === "failed") {
+     return (
+       <div className="flex flex-col items-center text-center">
+-        <XCircle className="mb-4 text-status-error" size={44} aria-hidden="true" />
+-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
++        <XCircle className="mb-3 text-status-error" size={44} aria-hidden="true" />
++        <h1 className="type-greeting text-text-primary">
+           Booking did not go through
+         </h1>
+-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
++        <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
+           The payment failed or the slot hold expired. If money left your
+-          account, it will be reversed or you can message us on WhatsApp.
++          account, message the shop before booking again.
+         </p>
+-        <Link
+-          href="/booking"
+-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-gold px-7 text-base font-semibold text-bg-canvas transition-colors hover:bg-accent-gold-hover"
+-        >
+-          Try again
+-        </Link>
++        <div className="mt-6 flex w-full flex-col gap-3">
++          <Link href="/booking" className={primaryLink}>
++            Try again
++          </Link>
++          {askLink && (
++            <a
++              href={askLink}
++              target="_blank"
++              rel="noopener noreferrer"
++              className={secondaryLink}
++            >
++              Message the shop on WhatsApp
++            </a>
++          )}
++        </div>
+       </div>
+     );
+   }
+ 
+   if (!booking) return null;
+ 
+-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER;
+   const whatsappLink = whatsappNumber
+     ? buildWhatsAppLink({
+         customerName:
+@@ -156,49 +186,49 @@ export function SuccessView({
+   return (
+     <div className="flex flex-col items-center text-center">
+       <CheckCircle2
+-        className="mb-4 text-status-open"
++        className="mb-3 text-status-open"
+         size={44}
+         aria-hidden="true"
+       />
+-      <h1 className="font-display text-5xl leading-none text-text-on-dark">
+-        Booking confirmed
+-      </h1>
+-      <p className="mt-2 text-sm text-text-muted-dark">
++      <h1 className="type-greeting text-text-primary">Booking confirmed</h1>
++      <p className="mt-1 text-sm text-text-muted">
+         Your time is reserved. We will see you at the shop.
+       </p>
+ 
+-      <div className="mt-6 w-full rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-left">
+-        <p className="text-lg font-semibold text-text-on-dark">
+-          {booking.service.service_name}
+-        </p>
+-        <p className="mt-1 text-sm text-text-muted-dark">
+-          {formatDateTimeLabel(booking.appointment_timestamp)}
+-        </p>
+-        <div className="mt-3 flex items-center justify-between border-t border-border-dark pt-3">
+-          <span className="text-sm text-text-muted-dark">
+-            {booking.payment_method === "pay_online"
++      <dl className="card-elevated mt-5 w-full divide-y divide-border-subtle rounded-[var(--radius-card)] px-4 text-left text-sm">
++        {[
++          ["Service", booking.service.service_name],
++          ["When", formatDateTimeLabel(booking.appointment_timestamp)],
++          ["Price", formatCurrency(booking.service.price)],
++          [
++            "Payment",
++            booking.payment_method === "pay_online"
+               ? "Paid online"
+-              : "Pay in person"}
+-          </span>
+-          <span className="text-base font-bold tabular-nums text-text-on-dark">
+-            {formatCurrency(booking.service.price)}
+-          </span>
+-        </div>
+-      </div>
+-
+-      <div className="mt-6 flex w-full flex-col gap-3">
++              : "Pay at the shop",
++          ],
++        ].map(([term, value]) => (
++          <div key={term} className="flex justify-between gap-4 py-3">
++            <dt className="text-text-muted">{term}</dt>
++            <dd className="min-w-0 break-words text-right font-bold tabular-nums text-text-primary">
++              {value}
++            </dd>
++          </div>
++        ))}
++      </dl>
++
++      <div className="mt-5 flex w-full flex-col gap-3">
+         {whatsappLink && (
+-          <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+-            <Button size="lg" className="w-full">
+-              <MessageCircle size={18} aria-hidden="true" />
+-              Message barber on WhatsApp
+-            </Button>
++          <a
++            href={whatsappLink}
++            target="_blank"
++            rel="noopener noreferrer"
++            className={primaryLink}
++          >
++            <MessageCircle size={18} aria-hidden="true" />
++            Message barber on WhatsApp
+           </a>
+         )}
+-        <Link
+-          href="/"
+-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-dark text-sm font-semibold text-text-on-dark transition-colors hover:bg-bg-surface"
+-        >
++        <Link href="/" className={secondaryLink}>
+           Back to home
+         </Link>
+       </div>
+diff --git a/src/app/(site)/booking/success/page.tsx b/src/app/(site)/booking/success/page.tsx
+index b17d1f7..3c6d6b1 100644
+--- a/src/app/(site)/booking/success/page.tsx
++++ b/src/app/(site)/booking/success/page.tsx
+@@ -19,7 +19,7 @@ export default async function SuccessPage({
+   }
+ 
+   return (
+-    <main className="mx-auto max-w-md px-6 py-16">
++    <main className="mx-auto max-w-md px-5 pb-32 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+       <SuccessView bookingId={booking} reference={reference} />
+     </main>
+   );
+diff --git a/src/app/(site)/layout.tsx b/src/app/(site)/layout.tsx
+index 4fd24dd..ea174f2 100644
+--- a/src/app/(site)/layout.tsx
++++ b/src/app/(site)/layout.tsx
+@@ -1,6 +1,6 @@
+ import { Navbar } from "@/components/layout/Navbar";
+ import { BottomNav } from "@/components/layout/BottomNav";
+-import { FirstLaunchGate } from "@/components/layout/FirstLaunchGate";
++import { SplashScreen } from "@/components/layout/SplashScreen";
+ import { OfflineBanner } from "@/components/layout/OfflineBanner";
+ 
+ export default function SiteLayout({
+@@ -9,11 +9,12 @@ export default function SiteLayout({
+   children: React.ReactNode;
+ }) {
+   return (
+-    <FirstLaunchGate>
++    <>
++      <SplashScreen />
+       <OfflineBanner />
+       <Navbar />
+       {children}
+       <BottomNav />
+-    </FirstLaunchGate>
++    </>
+   );
+ }
+diff --git a/src/app/(site)/my-bookings/page.tsx b/src/app/(site)/my-bookings/page.tsx
+index d5d9e27..e9fcf3a 100644
+--- a/src/app/(site)/my-bookings/page.tsx
++++ b/src/app/(site)/my-bookings/page.tsx
+@@ -6,22 +6,122 @@ import type { User } from "@supabase/supabase-js";
+ import type { Booking, Service } from "@/types";
+ import { createClient } from "@/lib/supabase/client";
+ import { GoogleSignInButton } from "@/components/booking/GoogleSignInButton";
++import { Button } from "@/components/ui/Button";
+ import { cn, formatCurrency, formatDateTimeLabel } from "@/lib/utils";
+ 
+ type BookingRow = Booking & { service: Service | null };
+ 
+-const STATUS_LABELS: Record<Booking["status"], string> = {
+-  held: "Held",
+-  confirmed: "Confirmed",
+-  completed: "Completed",
+-  cancelled: "Cancelled",
+-};
++const bookLink =
++  "inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover";
++
++type Group = { upcoming: BookingRow[]; past: BookingRow[] };
++
++/** A hold that ran out without being confirmed. */
++function isExpiredHold(booking: BookingRow, now: number) {
++  return (
++    booking.status === "held" &&
++    booking.held_until !== null &&
++    new Date(booking.held_until).getTime() < now
++  );
++}
++
++function groupBookings(bookings: BookingRow[], now: number): Group {
++  const time = (b: BookingRow) => new Date(b.appointment_timestamp).getTime();
++  const isUpcoming = (b: BookingRow) =>
++    (b.status === "confirmed" || b.status === "held") &&
++    !isExpiredHold(b, now) &&
++    time(b) >= now;
++
++  return {
++    upcoming: bookings.filter(isUpcoming).sort((a, b) => time(a) - time(b)),
++    past: bookings
++      .filter((b) => !isUpcoming(b))
++      .sort((a, b) => time(b) - time(a)),
++  };
++}
++
++function statusFor(booking: BookingRow, now: number) {
++  if (isExpiredHold(booking, now)) {
++    return { label: "Expired", style: "bg-bg-surface-hover text-text-muted" };
++  }
++  switch (booking.status) {
++    case "confirmed":
++      return { label: "Confirmed", style: "bg-status-open/15 text-status-open" };
++    case "held":
++      return {
++        label: "Not finished",
++        style: "bg-status-warning/15 text-status-warning",
++      };
++    case "completed":
++      return { label: "Completed", style: "bg-bg-surface-hover text-text-primary" };
++    case "cancelled":
++      return { label: "Cancelled", style: "bg-status-error/15 text-status-error" };
++  }
++}
++
++function paymentLabel(booking: BookingRow) {
++  if (booking.payment_method !== "pay_online") return "Pay at the shop";
++  return booking.status === "confirmed" || booking.status === "completed"
++    ? "Paid online"
++    : "Online payment";
++}
++
++function BookingList({
++  title,
++  bookings,
++  now,
++}: {
++  title: string;
++  bookings: BookingRow[];
++  now: number;
++}) {
++  if (bookings.length === 0) return null;
++
++  return (
++    <section>
++      <h2 className="type-heading mb-3 text-text-primary">{title}</h2>
++      <ul className="card-elevated divide-y divide-border-subtle rounded-[var(--radius-card)] px-4">
++        {bookings.map((booking) => {
++          const status = statusFor(booking, now);
++          return (
++            <li key={booking.id} className="py-3">
++              <div className="flex items-start justify-between gap-3">
++                <div className="min-w-0">
++                  <p className="type-card-title break-words text-text-primary">
++                    {formatDateTimeLabel(booking.appointment_timestamp)}
++                  </p>
++                  <p className="mt-0.5 break-words text-sm text-text-muted">
++                    {booking.service?.service_name ?? "Service"}
++                  </p>
++                </div>
++                <span
++                  className={cn(
++                    "shrink-0 rounded-full px-3 py-1 text-xs font-bold",
++                    status.style
++                  )}
++                >
++                  {status.label}
++                </span>
++              </div>
++              <p className="mt-1 text-sm tabular-nums text-text-muted">
++                {booking.service &&
++                  `${formatCurrency(booking.service.price)}, `}
++                {paymentLabel(booking)}
++              </p>
++            </li>
++          );
++        })}
++      </ul>
++    </section>
++  );
++}
+ 
+ export default function MyBookingsPage() {
+   const [user, setUser] = useState<User | null>(null);
+   const [bookings, setBookings] = useState<BookingRow[]>([]);
+   const [loading, setLoading] = useState(true);
+   const [error, setError] = useState<string | null>(null);
++  const [now, setNow] = useState(0);
+ 
+   useEffect(() => {
+     let cancelled = false;
+@@ -32,8 +132,9 @@ export default function MyBookingsPage() {
+         const { data: authData } = await supabase.auth.getUser();
+         if (cancelled) return;
+ 
+-        setUser(authData.user);
+         if (!authData.user) {
++          setUser(null);
++          setBookings([]);
+           setLoading(false);
+           return;
+         }
+@@ -46,9 +147,14 @@ export default function MyBookingsPage() {
+ 
+         if (cancelled) return;
+ 
++        // Set the user with the results, so a fresh sign-in does not flash
++        // "no bookings" while they load.
++        setUser(authData.user);
+         if (queryError) {
+           setError("Could not load your bookings right now.");
+         } else {
++          setError(null);
++          setNow(Date.now());
+           setBookings((data ?? []) as BookingRow[]);
+         }
+       } catch {
+@@ -60,108 +166,74 @@ export default function MyBookingsPage() {
+ 
+     void load();
+ 
++    // Signing in on this page does not remount it, so reload when it happens.
++    const { data: listener } = supabase.auth.onAuthStateChange((event) => {
++      if (event === "SIGNED_IN" || event === "SIGNED_OUT") {
++        // Deferred: calling Supabase inside this callback can deadlock.
++        window.setTimeout(() => void load(), 0);
++      }
++    });
++
+     return () => {
+       cancelled = true;
++      listener.subscription.unsubscribe();
+     };
+   }, []);
+ 
++  const { upcoming, past } = groupBookings(bookings, now);
++
+   return (
+-    <main className="mx-auto max-w-2xl px-4 pb-32 pt-8 sm:px-6 sm:pb-16 sm:pt-12">
+-      <h1 className="font-display text-5xl leading-none text-text-on-dark sm:text-6xl">
+-        My bookings
+-      </h1>
+-      <p className="mt-2 text-sm text-text-muted-dark">
+-        Your upcoming and past appointments saved to your account.
+-      </p>
+-
+-      <div className="mt-6">
++    <main className="mx-auto max-w-2xl px-5 pb-32 pt-5 sm:px-6 sm:pb-16 sm:pt-10">
++      <h1 className="type-greeting text-text-primary">My bookings</h1>
++
++      <div className="mt-5 flex flex-col gap-6">
+         {loading && (
+-          <div className="flex flex-col gap-3" aria-busy="true">
+-            <div className="h-24 animate-pulse rounded-[var(--radius-card)] border border-border-dark bg-bg-surface" />
+-            <div className="h-24 animate-pulse rounded-[var(--radius-card)] border border-border-dark bg-bg-surface" />
++          <div className="flex flex-col gap-3" role="status" aria-label="Loading your bookings">
++            <div className="card-elevated h-24 animate-pulse rounded-[var(--radius-card)]" />
++            <div className="card-elevated h-24 animate-pulse rounded-[var(--radius-card)]" />
+           </div>
+         )}
+ 
+         {!loading && !user && (
+-          <div className="flex flex-col gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-            <p className="text-sm leading-relaxed text-text-muted-dark">
+-              Sign in with Google to view appointments linked to your account.
++          <div className="card-elevated flex flex-col gap-4 rounded-[var(--radius-card)] p-5">
++            <p className="text-sm leading-relaxed text-text-muted">
++              Sign in with Google to see the bookings saved to your account.
+             </p>
+             <GoogleSignInButton redirectTo="/my-bookings" />
+           </div>
+         )}
+ 
+         {!loading && user && error && (
+-          <p
++          <div
+             role="alert"
+-            className="rounded-[var(--radius-card)] border border-status-error/40 bg-status-error/10 px-4 py-4 text-sm text-status-error"
++            className="flex flex-col items-start gap-3 rounded-[var(--radius-card)] border border-status-error/40 bg-status-error/10 p-4"
+           >
+-            {error}
+-          </p>
++            <p className="text-sm text-status-error">{error}</p>
++            <Button variant="secondary" onClick={() => window.location.reload()}>
++              Try again
++            </Button>
++          </div>
+         )}
+ 
+         {!loading && user && !error && bookings.length === 0 && (
+-          <div className="flex flex-col items-start gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-            <p className="text-sm text-text-muted-dark">
+-              You have no bookings yet.
+-            </p>
+-            <Link
+-              href="/booking"
+-              className="inline-flex min-h-11 items-center justify-center rounded-full bg-accent-gold px-6 text-sm font-semibold text-bg-canvas transition-colors hover:bg-accent-gold-hover"
+-            >
++          <div className="card-elevated flex flex-col items-start gap-4 rounded-[var(--radius-card)] p-5">
++            <p className="text-sm text-text-muted">You have no bookings yet.</p>
++            <Link href="/booking" className={bookLink}>
+               Book a cut
+             </Link>
+           </div>
+         )}
+ 
+         {!loading && user && !error && bookings.length > 0 && (
+-          <div className="flex flex-col gap-3">
+-            {bookings.map((booking) => (
+-              <div
+-                key={booking.id}
+-                className="flex flex-col gap-2 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
+-              >
+-                <div className="flex items-start justify-between gap-3">
+-                  <div>
+-                    <p className="font-semibold text-text-on-dark">
+-                      {booking.service?.service_name ?? "Service"}
+-                    </p>
+-                    <p className="mt-0.5 text-sm text-text-muted-dark">
+-                      {formatDateTimeLabel(booking.appointment_timestamp)}
+-                    </p>
+-                  </div>
+-                  <span
+-                    className={cn(
+-                      "shrink-0 rounded-full px-3 py-1 text-xs font-semibold",
+-                      booking.status === "confirmed" &&
+-                        "bg-status-open/15 text-status-open",
+-                      booking.status === "held" &&
+-                        "bg-status-warning/15 text-status-warning",
+-                      booking.status === "completed" &&
+-                        "bg-bg-surface-hover text-text-on-dark",
+-                      booking.status === "cancelled" &&
+-                        "bg-status-error/15 text-status-error"
+-                    )}
+-                  >
+-                    {STATUS_LABELS[booking.status]}
+-                  </span>
+-                </div>
+-
+-                <div className="flex items-center justify-between border-t border-border-dark pt-2.5 text-sm">
+-                  <span className="text-text-muted-dark">
+-                    {booking.payment_method === "pay_online"
+-                      ? "Pay online"
+-                      : "Pay in person"}
+-                  </span>
+-                  {booking.service && (
+-                    <span className="font-bold tabular-nums text-text-on-dark">
+-                      {formatCurrency(booking.service.price)}
+-                    </span>
+-                  )}
+-                </div>
+-              </div>
+-            ))}
+-          </div>
++          <>
++            {upcoming.length === 0 && (
++              <Link href="/booking" className={cn(bookLink, "self-start")}>
++                Book a cut
++              </Link>
++            )}
++            <BookingList title="Upcoming" bookings={upcoming} now={now} />
++            <BookingList title="Past and cancelled" bookings={past} now={now} />
++          </>
+         )}
+       </div>
+     </main>
+diff --git a/src/app/(site)/page.tsx b/src/app/(site)/page.tsx
+index 8c6c489..a61a95e 100644
+--- a/src/app/(site)/page.tsx
++++ b/src/app/(site)/page.tsx
+@@ -32,7 +32,7 @@ export default async function LandingPage() {
+   return (
+     <main>
+       <HomeHeader hours={hours} />
+-      <Hero />
++      <Hero services={services} />
+       <ServicesList services={services} />
+       <Gallery />
+       <SiteFooter hours={hours} />
+diff --git a/src/app/admin/dashboard/layout.tsx b/src/app/admin/dashboard/layout.tsx
+index 9497733..5614703 100644
+--- a/src/app/admin/dashboard/layout.tsx
++++ b/src/app/admin/dashboard/layout.tsx
+@@ -6,9 +6,9 @@ export default function AdminDashboardLayout({
+   children: React.ReactNode;
+ }) {
+   return (
+-    <div className="min-h-screen bg-bg-canvas text-text-on-dark">
++    <div className="min-h-screen bg-bg-canvas text-text-primary">
+       <AdminNav />
+-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{children}</div>
++      <div className="mx-auto max-w-3xl px-4 py-5 sm:px-6">{children}</div>
+     </div>
+   );
+ }
+diff --git a/src/app/admin/dashboard/page.tsx b/src/app/admin/dashboard/page.tsx
+index 6a5fb6b..58681dc 100644
+--- a/src/app/admin/dashboard/page.tsx
++++ b/src/app/admin/dashboard/page.tsx
+@@ -3,67 +3,94 @@ import { DailyScheduleTable } from "@/components/admin/DailyScheduleTable";
+ import { TransactionLogs } from "@/components/admin/TransactionLogs";
+ import { WalkInBlockForm } from "@/components/admin/WalkInBlockForm";
+ import { DashboardRefresh } from "@/components/admin/DashboardRefresh";
+-import { formatCurrency } from "@/lib/utils";
++import { formatCurrency, SHOP_TIMEZONE } from "@/lib/utils";
+ import type { Booking, Payment, Service } from "@/types";
+ 
+ async function getDashboardData() {
+   const supabase = await createClient();
+ 
+-  const todayStart = new Date();
+-  todayStart.setHours(0, 0, 0, 0);
+-  const [{ data: bookings }, { data: payments }, { data: services }] =
+-    await Promise.all([
+-      supabase
+-        .from("bookings")
+-        .select("*, service:services(*)")
+-        .gte("appointment_timestamp", todayStart.toISOString())
+-        .in("status", ["confirmed", "held", "completed"])
+-        .order("appointment_timestamp", { ascending: true }),
+-      supabase
+-        .from("payments")
+-        .select("*")
+-        .order("created_at", { ascending: false })
+-        .limit(10),
+-      supabase.from("services").select("*").eq("is_active", true),
+-    ]);
++  // Accra is UTC+0 all year, so the shop's day is the UTC day.
++  const now = new Date();
++  const todayStart = new Date(now);
++  todayStart.setUTCHours(0, 0, 0, 0);
++  const tomorrowStart = new Date(todayStart);
++  tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
++
++  const [
++    { data: bookings },
++    { data: payments },
++    { data: services },
++    { data: pending },
++  ] = await Promise.all([
++    supabase
++      .from("bookings")
++      .select("*, service:services(*)")
++      .gte("appointment_timestamp", todayStart.toISOString())
++      .in("status", ["confirmed", "held", "completed"])
++      .order("appointment_timestamp", { ascending: true }),
++    supabase
++      .from("payments")
++      .select("*")
++      .order("created_at", { ascending: false })
++      .limit(10),
++    supabase.from("services").select("*").eq("is_active", true),
++    supabase.from("payments").select("amount").eq("status", "pending"),
++  ]);
++
++  // A hold that has run out is not an appointment.
++  const live = ((bookings ?? []) as (Booking & { service: Service })[]).filter(
++    (b) =>
++      b.status !== "held" || !b.held_until || new Date(b.held_until) > now
++  );
++
++  // Signed-in clients keep name and phone on their profile.
++  const ids = [...new Set(live.flatMap((b) => b.customer_id ?? []))];
++  const { data: profiles } = ids.length
++    ? await supabase
++        .from("profiles")
++        .select("id, full_name, phone_number")
++        .in("id", ids)
++    : { data: [] };
++  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
++  const rows = live.map((b) => ({
++    ...b,
++    customer: b.customer_id ? byId.get(b.customer_id) ?? null : null,
++  }));
++
++  const isToday = (b: Booking) =>
++    new Date(b.appointment_timestamp) < tomorrowStart;
+ 
+   return {
+-    bookings: (bookings ?? []) as (Booking & { service: Service })[],
++    today: rows.filter(isToday),
++    later: rows.filter((b) => !isToday(b)),
+     payments: (payments ?? []) as Payment[],
+     services: (services ?? []) as Service[],
++    pendingAmount: (pending ?? []).reduce((sum, p) => sum + Number(p.amount), 0),
+   };
+ }
+ 
+ export default async function AdminDashboardPage() {
+-  const { bookings, payments, services } = await getDashboardData();
++  const { today, later, payments, services, pendingAmount } =
++    await getDashboardData();
+ 
+-  const confirmed = bookings.filter((b) => b.status === "confirmed");
+-  const held = bookings.filter((b) => b.status === "held");
+-  const todaysRevenue = confirmed.reduce(
+-    (sum, b) => sum + Number(b.service.price),
+-    0
+-  );
+-  const pendingAmount = payments
+-    .filter((p) => p.status === "pending")
+-    .reduce((sum, p) => sum + Number(p.amount), 0);
++  const booked = today.filter((b) => b.status !== "held");
++  const revenue = booked.reduce((sum, b) => sum + Number(b.service.price), 0);
+ 
+   const stats = [
+-    { label: "Today's appointments", value: String(bookings.length) },
+-    { label: "Confirmed", value: String(confirmed.length) },
+-    { label: "Expected revenue", value: formatCurrency(todaysRevenue) },
+-    { label: "Awaiting payment", value: String(held.length) },
+-    { label: "Pending Paystack", value: formatCurrency(pendingAmount) },
++    { label: "Confirmed today", value: String(booked.length) },
++    { label: "Expected today", value: formatCurrency(revenue) },
++    { label: "On hold today", value: String(today.length - booked.length) },
++    { label: "Pending Paystack, all dates", value: formatCurrency(pendingAmount) },
+   ];
+ 
+   return (
+-    <div className="flex flex-col gap-10">
++    <div className="flex flex-col gap-8">
+       <DashboardRefresh />
+       <div>
+-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+-          Schedule
+-        </h1>
+-        <p className="mt-2 text-sm text-text-muted-dark">
++        <h1 className="type-greeting text-text-primary">Today</h1>
++        <p className="mt-1 text-sm text-text-muted">
+           {new Date().toLocaleDateString("en-GH", {
++            timeZone: SHOP_TIMEZONE,
+             weekday: "long",
+             day: "numeric",
+             month: "long",
+@@ -71,38 +98,39 @@ export default async function AdminDashboardPage() {
+         </p>
+       </div>
+ 
+-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
++      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+         {stats.map((stat) => (
+           <div
+             key={stat.label}
+-            className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
++            className="card-elevated flex flex-col-reverse justify-end rounded-[var(--radius-card)] p-3"
+           >
+-            <p className="text-xl font-bold tabular-nums text-text-on-dark">
++            <dt className="mt-0.5 text-xs text-text-muted">{stat.label}</dt>
++            <dd className="text-lg font-bold tabular-nums text-text-primary">
+               {stat.value}
+-            </p>
+-            <p className="mt-1 text-xs text-text-muted-dark">{stat.label}</p>
++            </dd>
+           </div>
+         ))}
+-      </div>
++      </dl>
+ 
+-      <section className="flex flex-col gap-4">
+-        <h2 className="font-display text-3xl text-text-on-dark">
+-          Block a walk-in slot
+-        </h2>
+-        <WalkInBlockForm services={services} />
++      <section className="flex flex-col gap-3">
++        <h2 className="type-heading text-text-primary">Appointments today</h2>
++        <DailyScheduleTable bookings={today} empty="No appointments today." />
+       </section>
+ 
+-      <section className="flex flex-col gap-4">
+-        <h2 className="font-display text-3xl text-text-on-dark">
+-          Appointments
+-        </h2>
+-        <DailyScheduleTable bookings={bookings} />
++      <section className="flex flex-col gap-3">
++        <h2 className="type-heading text-text-primary">Block a walk-in</h2>
++        <WalkInBlockForm services={services} />
+       </section>
+ 
+-      <section className="flex flex-col gap-4">
+-        <h2 className="font-display text-3xl text-text-on-dark">
+-          Recent Paystack transactions
+-        </h2>
++      {later.length > 0 && (
++        <section className="flex flex-col gap-3">
++          <h2 className="type-heading text-text-primary">Coming up</h2>
++          <DailyScheduleTable bookings={later} empty="" />
++        </section>
++      )}
++
++      <section className="flex flex-col gap-3">
++        <h2 className="type-heading text-text-primary">Recent Paystack payments</h2>
+         <TransactionLogs payments={payments} />
+       </section>
+     </div>
+diff --git a/src/app/admin/dashboard/schedule/page.tsx b/src/app/admin/dashboard/schedule/page.tsx
+index 614b808..9c53509 100644
+--- a/src/app/admin/dashboard/schedule/page.tsx
++++ b/src/app/admin/dashboard/schedule/page.tsx
+@@ -14,15 +14,9 @@ export default async function AdminSchedulePage() {
+   return (
+     <div className="flex flex-col gap-6">
+       <div>
+-        <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
+-          Admin
+-        </p>
+-        <h1 className="font-display mt-2 text-5xl leading-none text-neon-silver">
+-          Operating hours
+-        </h1>
+-        <p className="mt-2 text-sm text-muted-gray">
+-          Toggle days on or off and adjust opening times. Changes apply
+-          immediately to the booking calendar.
++        <h1 className="type-greeting text-text-primary">Opening hours</h1>
++        <p className="mt-1 text-sm text-text-muted">
++          Changes apply to the booking calendar after you save each day.
+         </p>
+       </div>
+       <OperatingHoursEditor hours={hours} />
+diff --git a/src/app/admin/dashboard/services/CsvSyncForm.tsx b/src/app/admin/dashboard/services/CsvSyncForm.tsx
+index f7ab35a..df6e03f 100644
+--- a/src/app/admin/dashboard/services/CsvSyncForm.tsx
++++ b/src/app/admin/dashboard/services/CsvSyncForm.tsx
+@@ -51,9 +51,9 @@ export function CsvSyncForm() {
+   };
+ 
+   return (
+-    <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
+-      <p className="mb-1 font-semibold text-text-on-dark">Re-sync from CSV</p>
+-      <p className="mb-4 text-sm text-text-muted-dark">
++    <div className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-5">
++      <p className="mb-1 font-bold text-text-primary">Re-sync from CSV</p>
++      <p className="mb-4 break-words text-sm text-text-muted">
+         Columns: service_id, service_name, duration_mins, price, day_of_week,
+         open_time, close_time
+       </p>
+@@ -74,10 +74,10 @@ export function CsvSyncForm() {
+         disabled={syncing}
+       >
+         <Upload size={16} aria-hidden="true" />
+-        {syncing ? "Syncing..." : "Upload CSV"}
++        {syncing ? "Syncing…" : "Upload CSV"}
+       </Button>
+-      {message && <p className="mt-3 text-sm text-status-open">{message}</p>}
+-      {error && <p className="mt-3 text-sm text-status-error">{error}</p>}
++      {message && <p role="status" className="mt-3 text-sm text-status-open">{message}</p>}
++      {error && <p role="alert" className="mt-3 text-sm text-status-error">{error}</p>}
+     </div>
+   );
+ }
+diff --git a/src/app/admin/dashboard/services/page.tsx b/src/app/admin/dashboard/services/page.tsx
+index e1fb1d6..5039665 100644
+--- a/src/app/admin/dashboard/services/page.tsx
++++ b/src/app/admin/dashboard/services/page.tsx
+@@ -19,51 +19,32 @@ export default async function AdminServicesPage() {
+   return (
+     <div className="flex flex-col gap-8">
+       <div>
+-        <p className="font-mono text-xs font-medium uppercase tracking-[0.3em] text-savage-gold">
+-          Admin
+-        </p>
+-        <h1 className="font-display mt-2 text-5xl leading-none text-neon-silver">
+-          Services
+-        </h1>
+-        <p className="mt-2 text-sm text-muted-gray">
+-          Pricing, durations, and hours sync from the shop&apos;s CSV file.
++        <h1 className="type-greeting text-text-primary">Services</h1>
++        <p className="mt-1 text-sm text-text-muted">
++          Prices, durations and hours come from the shop&apos;s CSV file.
+         </p>
+       </div>
+ 
+       <CsvSyncForm />
+ 
+-      <div className="overflow-x-auto rounded-xl border border-border-slate">
+-        <table className="w-full min-w-[560px] text-left text-sm">
+-          <thead className="bg-surface-charcoal text-xs uppercase tracking-wide text-muted-gray">
+-            <tr>
+-              <th className="px-4 py-3 font-medium">Service</th>
+-              <th className="px-4 py-3 font-medium">Duration</th>
+-              <th className="px-4 py-3 font-medium">Price</th>
+-              <th className="px-4 py-3 font-medium">Status</th>
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {services.map((service) => (
+-              <tr key={service.id} className="border-t border-border-slate">
+-                <td className="px-4 py-3 text-neon-silver">
+-                  {service.service_name}
+-                </td>
+-                <td className="px-4 py-3 text-muted-gray">
+-                  {formatDuration(service.duration_mins)}
+-                </td>
+-                <td className="px-4 py-3 font-mono text-savage-gold">
+-                  {formatCurrency(service.price)}
+-                </td>
+-                <td className="px-4 py-3">
+-                  <Badge tone={service.is_active ? "success" : "neutral"}>
+-                    {service.is_active ? "Active" : "Inactive"}
+-                  </Badge>
+-                </td>
+-              </tr>
+-            ))}
+-          </tbody>
+-        </table>
+-      </div>
++      <ul className="card-elevated divide-y divide-border-subtle rounded-[var(--radius-card)] px-4">
++        {services.map((service) => (
++          <li key={service.id} className="flex items-center gap-3 py-3">
++            <div className="min-w-0 flex-1">
++              <p className="type-card-title break-words text-text-primary">
++                {service.service_name}
++              </p>
++              <p className="text-sm tabular-nums text-text-muted">
++                {formatDuration(service.duration_mins)},{" "}
++                {formatCurrency(service.price)}
++              </p>
++            </div>
++            <Badge tone={service.is_active ? "success" : "neutral"}>
++              {service.is_active ? "Active" : "Inactive"}
++            </Badge>
++          </li>
++        ))}
++      </ul>
+     </div>
+   );
+ }
+diff --git a/src/app/admin/login/AdminLoginForm.tsx b/src/app/admin/login/AdminLoginForm.tsx
+index a057260..0182a87 100644
+--- a/src/app/admin/login/AdminLoginForm.tsx
++++ b/src/app/admin/login/AdminLoginForm.tsx
+@@ -52,9 +52,9 @@ export function AdminLoginForm() {
+ 
+   return (
+     <>
+-      <h1 className="mb-1 text-2xl font-semibold text-neon-silver">Admin sign in</h1>
+-      <p className="mb-8 text-sm text-muted-gray">
+-        Savage Lifestyle Barber Shop, staff access only.
++      <h1 className="type-greeting mb-1 text-text-primary">Admin sign in</h1>
++      <p className="mb-8 text-sm text-text-muted">
++        Savage Lifestyle Barber Shop, staff only.
+       </p>
+ 
+       {unauthorized && (
+@@ -68,6 +68,7 @@ export function AdminLoginForm() {
+           label="Email"
+           type="email"
+           name="email"
++          autoComplete="username"
+           value={email}
+           onChange={(e) => setEmail(e.target.value)}
+           required
+@@ -76,11 +77,12 @@ export function AdminLoginForm() {
+           label="Password"
+           type="password"
+           name="password"
++          autoComplete="current-password"
+           value={password}
+           onChange={(e) => setPassword(e.target.value)}
+           required
+         />
+-        {error && <p className="text-sm text-error-red">{error}</p>}
++        {error && <p role="alert" className="text-sm text-error-red">{error}</p>}
+         <Button type="submit" size="lg" disabled={submitting}>
+           {submitting ? "Signing in…" : "Sign in"}
+         </Button>
+diff --git a/src/app/admin/login/page.tsx b/src/app/admin/login/page.tsx
+index 2274472..094529c 100644
+--- a/src/app/admin/login/page.tsx
++++ b/src/app/admin/login/page.tsx
+@@ -1,4 +1,5 @@
+ import { Suspense } from "react";
++import Link from "next/link";
+ import { AdminLoginForm } from "./AdminLoginForm";
+ 
+ export default function AdminLoginPage() {
+@@ -7,6 +8,13 @@ export default function AdminLoginPage() {
+       <Suspense fallback={null}>
+         <AdminLoginForm />
+       </Suspense>
++      {/* The installed app has no browser back button */}
++      <Link
++        href="/"
++        className="mt-4 inline-flex min-h-11 items-center justify-center text-sm font-bold text-text-muted underline underline-offset-4"
++      >
++        Back to the shop
++      </Link>
+     </main>
+   );
+ }
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 9f6b490..4b716af 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -141,8 +141,11 @@
+   --font-display: var(--font-fraunces), "Fraunces", Georgia, serif;
+ }
+ 
+-* {
+-  border-color: var(--border-subtle);
++/* In the base layer so that border-* utilities can override it */
++@layer base {
++  * {
++    border-color: var(--border-subtle);
++  }
+ }
+ 
+ html {
+@@ -259,19 +262,33 @@ p {
+   display: none;
+ }
+ 
+-@keyframes splash-mark {
+-  0% {
++/* Holds briefly, then fades and stops blocking taps */
++@keyframes splash-out {
++  to {
+     opacity: 0;
+-    transform: scale(0.95);
++    visibility: hidden;
+   }
+-  100% {
+-    opacity: 1;
+-    transform: scale(1);
++}
++
++.splash-screen {
++  animation: splash-out 300ms var(--ease-standard) 900ms forwards;
++}
++
++/* Installed app only: no pinch or double-tap zoom, no rubber-band scroll.
++   The website in a browser tab can still be zoomed. */
++@media (display-mode: standalone) {
++  html {
++    touch-action: pan-x pan-y;
++    overflow-x: clip;
++    overscroll-behavior: none;
+   }
+ }
+ 
+-.animate-splash-mark {
+-  animation: splash-mark 420ms var(--ease-standard) both;
++/* iPhones zoom into any field with text under 16px */
++input,
++select,
++textarea {
++  font-size: 16px !important;
+ }
+ 
+ ::selection {
+@@ -279,9 +296,11 @@ p {
+   color: var(--accent-text);
+ }
+ 
+-:focus-visible {
+-  outline: 2px solid var(--text-primary);
+-  outline-offset: 2px;
++@layer base {
++  :focus-visible {
++    outline: 2px solid var(--text-primary);
++    outline-offset: 2px;
++  }
+ }
+ 
+ @media (prefers-reduced-motion: reduce) {
+diff --git a/src/app/layout.tsx b/src/app/layout.tsx
+index c26191c..0dee9de 100644
+--- a/src/app/layout.tsx
++++ b/src/app/layout.tsx
+@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
+ import { Fraunces, Manrope } from "next/font/google";
+ import "./globals.css";
+ import { PwaRegister } from "@/components/PwaRegister";
++import { AppBehaviour } from "@/components/AppBehaviour";
+ 
+ const fraunces = Fraunces({
+   subsets: ["latin"],
+@@ -59,6 +60,7 @@ export default function RootLayout({
+       <body className="bg-bg-canvas text-text-primary antialiased">
+         {children}
+         <PwaRegister />
++        <AppBehaviour />
+       </body>
+     </html>
+   );
+diff --git a/src/components/AppBehaviour.tsx b/src/components/AppBehaviour.tsx
+new file mode 100644
+index 0000000..98e1137
+--- /dev/null
++++ b/src/components/AppBehaviour.tsx
+@@ -0,0 +1,19 @@
++"use client";
++
++import { useEffect } from "react";
++
++/** iOS also needs its pinch gesture cancelled inside the installed app. */
++export function AppBehaviour() {
++  useEffect(() => {
++    const installed =
++      window.matchMedia("(display-mode: standalone)").matches ||
++      (navigator as Navigator & { standalone?: boolean }).standalone === true;
++    if (!installed) return;
++
++    const stop = (e: Event) => e.preventDefault();
++    document.addEventListener("gesturestart", stop, { passive: false });
++    return () => document.removeEventListener("gesturestart", stop);
++  }, []);
++
++  return null;
++}
+diff --git a/src/components/admin/AdminNav.tsx b/src/components/admin/AdminNav.tsx
+index 8291e19..7ed0491 100644
+--- a/src/components/admin/AdminNav.tsx
++++ b/src/components/admin/AdminNav.tsx
+@@ -4,10 +4,10 @@ import Link from "next/link";
+ import { usePathname, useRouter } from "next/navigation";
+ import { createClient } from "@/lib/supabase/client";
+ import { cn } from "@/lib/utils";
+-import { LayoutGrid, Scissors, CalendarClock, LogOut } from "lucide-react";
++import { LayoutGrid, Scissors, CalendarClock, LogOut, Store } from "lucide-react";
+ 
+ const links = [
+-  { href: "/admin/dashboard", label: "Schedule", icon: LayoutGrid },
++  { href: "/admin/dashboard", label: "Bookings", icon: LayoutGrid },
+   { href: "/admin/dashboard/services", label: "Services", icon: Scissors },
+   { href: "/admin/dashboard/schedule", label: "Hours", icon: CalendarClock },
+ ];
+@@ -24,44 +24,55 @@ export function AdminNav() {
+   };
+ 
+   return (
+-    <nav className="sticky top-0 z-40 border-b border-border-dark bg-bg-canvas pt-[env(safe-area-inset-top)]">
+-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+-        <div className="flex flex-wrap items-center gap-3 sm:gap-6">
++    <nav
++      aria-label="Admin"
++      className="sticky top-0 z-40 border-b border-border-subtle bg-bg-canvas pt-[env(safe-area-inset-top)]"
++    >
++      <div className="mx-auto flex max-w-3xl flex-col gap-2 px-4 py-2 sm:px-6">
++        <div className="flex items-center justify-between gap-3">
+           <Link
+             href="/admin/dashboard"
+-            className="font-display text-2xl leading-none tracking-wide text-text-on-dark"
++            className="font-display inline-flex min-h-11 items-center text-xl text-text-primary"
+           >
+             Savage Admin
+           </Link>
+-          <div className="flex flex-wrap gap-1.5">
+-            {links.map(({ href, label, icon: Icon }) => {
+-              const active = pathname === href;
+-              return (
+-                <Link
+-                  key={href}
+-                  href={href}
+-                  className={cn(
+-                    "inline-flex min-h-10 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors",
+-                    active
+-                      ? "bg-accent-gold text-bg-canvas"
+-                      : "border border-border-dark bg-bg-surface text-text-muted-dark hover:text-text-on-dark"
+-                  )}
+-                >
+-                  <Icon size={15} aria-hidden="true" />
+-                  {label}
+-                </Link>
+-              );
+-            })}
+-          </div>
++          <Link
++            href="/account"
++            className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-text-muted transition-colors hover:text-text-primary"
++          >
++            <Store size={16} aria-hidden="true" />
++            Shop
++          </Link>
++          <button
++            type="button"
++            onClick={handleSignOut}
++            className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-text-muted transition-colors hover:text-text-primary"
++          >
++            <LogOut size={16} aria-hidden="true" />
++            Sign out
++          </button>
++        </div>
++        <div className="grid grid-cols-3 gap-2">
++          {links.map(({ href, label, icon: Icon }) => {
++            const active = pathname === href;
++            return (
++              <Link
++                key={href}
++                href={href}
++                aria-current={active ? "page" : undefined}
++                className={cn(
++                  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full text-sm font-bold transition-colors",
++                  active
++                    ? "bg-accent text-accent-foreground"
++                    : "card-elevated text-text-muted hover:text-text-primary"
++                )}
++              >
++                <Icon size={16} aria-hidden="true" />
++                {label}
++              </Link>
++            );
++          })}
+         </div>
+-        <button
+-          type="button"
+-          onClick={handleSignOut}
+-          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-text-muted-dark transition-colors hover:bg-bg-surface hover:text-text-on-dark"
+-        >
+-          <LogOut size={15} aria-hidden="true" />
+-          Sign out
+-        </button>
+       </div>
+     </nav>
+   );
+diff --git a/src/components/admin/DailyScheduleTable.tsx b/src/components/admin/DailyScheduleTable.tsx
+index bbbbdfe..d27a297 100644
+--- a/src/components/admin/DailyScheduleTable.tsx
++++ b/src/components/admin/DailyScheduleTable.tsx
+@@ -1,64 +1,74 @@
++import { Phone } from "lucide-react";
+ import type { Booking, Service } from "@/types";
+ import { Badge } from "@/components/ui/Badge";
+ import { formatCurrency, formatDateTimeLabel } from "@/lib/utils";
+ 
+ type BookingRow = Booking & { service: Service };
+ 
+-const statusTone = {
+-  held: "warning",
+-  confirmed: "success",
+-  completed: "neutral",
+-  cancelled: "error",
++const STATUS = {
++  held: { label: "On hold", tone: "warning" },
++  confirmed: { label: "Confirmed", tone: "success" },
++  completed: { label: "Completed", tone: "neutral" },
++  cancelled: { label: "Cancelled", tone: "error" },
+ } as const;
+ 
+-export function DailyScheduleTable({ bookings }: { bookings: BookingRow[] }) {
++export function DailyScheduleTable({
++  bookings,
++  empty,
++}: {
++  bookings: BookingRow[];
++  empty: string;
++}) {
+   if (bookings.length === 0) {
+     return (
+-      <p className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-sm text-text-muted-dark">
+-        No bookings scheduled. New confirmations will show up here as clients
+-        book online.
++      <p className="card-elevated rounded-[var(--radius-card)] p-4 text-sm text-text-muted">
++        {empty}
+       </p>
+     );
+   }
+ 
+   return (
+-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
+-      <table className="w-full min-w-[640px] text-left text-sm">
+-        <thead className="border-b border-border-dark text-xs font-medium text-text-muted-dark">
+-          <tr>
+-            <th className="px-4 py-3 font-medium">Time</th>
+-            <th className="px-4 py-3 font-medium">Client</th>
+-            <th className="px-4 py-3 font-medium">Service</th>
+-            <th className="px-4 py-3 font-medium">Payment</th>
+-            <th className="px-4 py-3 font-medium">Status</th>
+-            <th className="px-4 py-3 text-right font-medium">Price</th>
+-          </tr>
+-        </thead>
+-        <tbody>
+-          {bookings.map((booking) => (
+-            <tr key={booking.id} className="border-t border-border-dark">
+-              <td className="px-4 py-3 tabular-nums text-text-on-dark">
++    <ul className="card-elevated divide-y divide-border-subtle rounded-[var(--radius-card)] px-4">
++      {bookings.map((booking) => {
++        const name =
++          booking.guest_name ??
++          booking.customer?.full_name ??
++          "Registered client";
++        const rawPhone = booking.guest_phone ?? booking.customer?.phone_number;
++        // Walk-ins are saved with "N/A" as the phone number.
++        const phone = rawPhone && rawPhone !== "N/A" ? rawPhone : null;
++        const status = STATUS[booking.status];
++
++        return (
++          <li key={booking.id} className="py-3">
++            <div className="flex items-start justify-between gap-3">
++              <p className="type-card-title tabular-nums text-text-primary">
+                 {formatDateTimeLabel(booking.appointment_timestamp)}
+-              </td>
+-              <td className="px-4 py-3 text-text-on-dark">
+-                {booking.guest_name ?? "Registered client"}
+-              </td>
+-              <td className="px-4 py-3 text-text-muted-dark">
+-                {booking.service.service_name}
+-              </td>
+-              <td className="px-4 py-3 text-text-muted-dark">
+-                {booking.payment_method === "pay_online" ? "Online" : "In person"}
+-              </td>
+-              <td className="px-4 py-3">
+-                <Badge tone={statusTone[booking.status]}>{booking.status}</Badge>
+-              </td>
+-              <td className="px-4 py-3 text-right font-semibold tabular-nums text-text-on-dark">
+-                {formatCurrency(booking.service.price)}
+-              </td>
+-            </tr>
+-          ))}
+-        </tbody>
+-      </table>
+-    </div>
++              </p>
++              <Badge tone={status.tone}>{status.label}</Badge>
++            </div>
++            <p className="mt-1 break-words text-sm font-bold text-text-primary">
++              {name}
++            </p>
++            <p className="break-words text-sm text-text-muted">
++              {booking.service.service_name},{" "}
++              {formatCurrency(booking.service.price)},{" "}
++              {booking.payment_method === "pay_online"
++                ? "online"
++                : "pay at the shop"}
++            </p>
++            {phone && (
++              <a
++                href={`tel:${phone.replace(/\s+/g, "")}`}
++                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-bold tabular-nums text-text-primary transition-colors hover:bg-bg-surface-hover"
++              >
++                <Phone size={16} aria-hidden="true" />
++                {phone}
++              </a>
++            )}
++          </li>
++        );
++      })}
++    </ul>
+   );
+ }
+diff --git a/src/components/admin/OperatingHoursEditor.tsx b/src/components/admin/OperatingHoursEditor.tsx
+index 5b1f6df..723b477 100644
+--- a/src/components/admin/OperatingHoursEditor.tsx
++++ b/src/components/admin/OperatingHoursEditor.tsx
+@@ -22,7 +22,12 @@ export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
+   });
+   const [savingDay, setSavingDay] = useState<number | null>(null);
+ 
++  const [result, setResult] = useState<{ day: number; ok: boolean } | null>(
++    null
++  );
++
+   const updateRow = (day: number, patch: Partial<(typeof rows)[number]>) => {
++    setResult(null);
+     setRows((prev) =>
+       prev.map((r) => (r.day_of_week === day ? { ...r, ...patch } : r))
+     );
+@@ -32,72 +37,95 @@ export function OperatingHoursEditor({ hours }: { hours: OperatingHours[] }) {
+     const row = rows.find((r) => r.day_of_week === day);
+     if (!row) return;
+     setSavingDay(day);
+-    await fetch("/api/admin/hours", {
++    const res = await fetch("/api/admin/hours", {
+       method: "PATCH",
+       headers: { "Content-Type": "application/json" },
+       body: JSON.stringify(row),
+-    });
++    }).catch(() => null);
+     setSavingDay(null);
++    setResult({ day, ok: res?.ok ?? false });
+     router.refresh();
+   };
+ 
+   return (
+-    <div className="flex flex-col divide-y divide-border-dark rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
++    <div className="flex flex-col divide-y divide-border-subtle rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface">
+       {rows.map((row) => (
+-        <div
+-          key={row.day_of_week}
+-          className="flex flex-wrap items-center gap-3 px-4 py-3"
+-        >
+-          <span className="w-24 shrink-0 text-sm font-medium text-text-on-dark">
+-            {DAY_LABELS[row.day_of_week]}
+-          </span>
++        <div key={row.day_of_week} className="px-4 pb-3 pt-1">
++          <div className="flex items-center justify-between gap-3">
++            <span className="text-sm font-bold text-text-primary">
++              {DAY_LABELS[row.day_of_week]}
++            </span>
++            {/* Small pill, with a full-size tap area around it */}
++            <button
++              type="button"
++              aria-label={`${DAY_LABELS[row.day_of_week]} is ${row.is_closed ? "closed" : "open"}. Change`}
++              onClick={() =>
++                updateRow(row.day_of_week, { is_closed: !row.is_closed })
++              }
++              className="group -mr-1 inline-flex min-h-11 min-w-16 items-center justify-end rounded-full px-1"
++            >
++              <span
++                className={cn(
++                  "rounded-full border px-2.5 py-0.5 text-xs font-bold transition-colors",
++                  row.is_closed
++                    ? "border-status-error/40 bg-status-error/10 text-status-error"
++                    : "border-status-open/40 bg-status-open/10 text-status-open"
++                )}
++              >
++                {row.is_closed ? "Closed" : "Open"}
++              </span>
++            </button>
++          </div>
+ 
+-          <button
+-            type="button"
+-            onClick={() =>
+-              updateRow(row.day_of_week, { is_closed: !row.is_closed })
+-            }
+-            className={cn(
+-              "min-h-9 rounded-full border px-3.5 text-xs font-semibold transition-colors",
+-              row.is_closed
+-                ? "border-status-error/40 bg-status-error/10 text-status-error"
+-                : "border-status-open/40 bg-status-open/10 text-status-open"
++          <div className="flex flex-wrap items-center gap-2">
++            {row.is_closed ? (
++              <p className="flex-1 text-sm text-text-muted">Closed all day</p>
++            ) : (
++              <>
++                <input
++                  type="time"
++                  aria-label={`${DAY_LABELS[row.day_of_week]} opening time`}
++                  value={row.open_time}
++                  onChange={(e) =>
++                    updateRow(row.day_of_week, { open_time: e.target.value })
++                  }
++                  className="min-h-11 min-w-[5.75rem] flex-1 rounded-[var(--radius-input)] border border-border-subtle bg-bg-canvas px-2 text-sm tabular-nums text-text-primary focus:border-accent-gold [&::-webkit-calendar-picker-indicator]:hidden"
++                />
++                <span className="text-sm text-text-muted">to</span>
++                <input
++                  type="time"
++                  aria-label={`${DAY_LABELS[row.day_of_week]} closing time`}
++                  value={row.close_time}
++                  onChange={(e) =>
++                    updateRow(row.day_of_week, { close_time: e.target.value })
++                  }
++                  className="min-h-11 min-w-[5.75rem] flex-1 rounded-[var(--radius-input)] border border-border-subtle bg-bg-canvas px-2 text-sm tabular-nums text-text-primary focus:border-accent-gold [&::-webkit-calendar-picker-indicator]:hidden"
++                />
++              </>
+             )}
+-          >
+-            {row.is_closed ? "Closed" : "Open"}
+-          </button>
+ 
+-          {!row.is_closed && (
+-            <>
+-              <input
+-                type="time"
+-                value={row.open_time}
+-                onChange={(e) =>
+-                  updateRow(row.day_of_week, { open_time: e.target.value })
+-                }
+-                className="min-h-10 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-2.5 py-1.5 text-sm tabular-nums text-text-on-dark focus:border-accent-gold focus:outline-none"
+-              />
+-              <span className="text-text-muted-dark">to</span>
+-              <input
+-                type="time"
+-                value={row.close_time}
+-                onChange={(e) =>
+-                  updateRow(row.day_of_week, { close_time: e.target.value })
+-                }
+-                className="min-h-10 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-2.5 py-1.5 text-sm tabular-nums text-text-on-dark focus:border-accent-gold focus:outline-none"
+-              />
+-            </>
+-          )}
++            <Button
++              size="sm"
++              variant="secondary"
++              className="ml-auto shrink-0"
++              onClick={() => saveRow(row.day_of_week)}
++              disabled={savingDay === row.day_of_week}
++            >
++              {savingDay === row.day_of_week ? "Saving…" : "Save"}
++            </Button>
++          </div>
+ 
+-          <Button
+-            size="sm"
+-            variant="secondary"
+-            className="ml-auto"
+-            onClick={() => saveRow(row.day_of_week)}
+-            disabled={savingDay === row.day_of_week}
+-          >
+-            {savingDay === row.day_of_week ? "Saving..." : "Save"}
+-          </Button>
++          {result?.day === row.day_of_week && (
++            <p
++              role="status"
++              className={cn(
++                "w-full text-sm",
++                result.ok ? "text-status-open" : "text-status-error"
++              )}
++            >
++              {result.ok ? "Saved." : "Not saved. Check your connection and try again."}
++            </p>
++          )}
+         </div>
+       ))}
+     </div>
+diff --git a/src/components/admin/TransactionLogs.tsx b/src/components/admin/TransactionLogs.tsx
+index 67752cc..01d93be 100644
+--- a/src/components/admin/TransactionLogs.tsx
++++ b/src/components/admin/TransactionLogs.tsx
+@@ -12,42 +12,30 @@ const statusTone = {
+ export function TransactionLogs({ payments }: { payments: Payment[] }) {
+   if (payments.length === 0) {
+     return (
+-      <p className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-sm text-text-muted-dark">
++      <p className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-5 text-sm text-text-muted">
+         No online transactions yet.
+       </p>
+     );
+   }
+ 
+   return (
+-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
+-      <table className="w-full min-w-[560px] text-left text-sm">
+-        <thead className="border-b border-border-dark text-xs font-medium text-text-muted-dark">
+-          <tr>
+-            <th className="px-4 py-3 font-medium">Reference</th>
+-            <th className="px-4 py-3 font-medium">Date</th>
+-            <th className="px-4 py-3 font-medium">Status</th>
+-            <th className="px-4 py-3 text-right font-medium">Amount</th>
+-          </tr>
+-        </thead>
+-        <tbody>
+-          {payments.map((payment) => (
+-            <tr key={payment.id} className="border-t border-border-dark">
+-              <td className="px-4 py-3 text-xs tabular-nums text-text-on-dark">
+-                {payment.paystack_reference}
+-              </td>
+-              <td className="px-4 py-3 tabular-nums text-text-muted-dark">
+-                {formatDateTimeLabel(payment.created_at)}
+-              </td>
+-              <td className="px-4 py-3">
+-                <Badge tone={statusTone[payment.status]}>{payment.status}</Badge>
+-              </td>
+-              <td className="px-4 py-3 text-right font-semibold tabular-nums text-text-on-dark">
+-                {formatCurrency(payment.amount, payment.currency)}
+-              </td>
+-            </tr>
+-          ))}
+-        </tbody>
+-      </table>
+-    </div>
++    <ul className="card-elevated divide-y divide-border-subtle rounded-[var(--radius-card)] px-4">
++      {payments.map((payment) => (
++        <li key={payment.id} className="py-3">
++          <div className="flex items-center justify-between gap-3">
++            <p className="text-sm font-bold tabular-nums text-text-primary">
++              {formatCurrency(payment.amount, payment.currency)}
++            </p>
++            <Badge tone={statusTone[payment.status]}>{payment.status}</Badge>
++          </div>
++          <p className="mt-0.5 text-sm text-text-muted">
++            {formatDateTimeLabel(payment.created_at)}
++          </p>
++          <p className="break-all text-xs text-text-muted">
++            {payment.paystack_reference}
++          </p>
++        </li>
++      ))}
++    </ul>
+   );
+ }
+diff --git a/src/components/admin/WalkInBlockForm.tsx b/src/components/admin/WalkInBlockForm.tsx
+index 4781e39..8ac8eba 100644
+--- a/src/components/admin/WalkInBlockForm.tsx
++++ b/src/components/admin/WalkInBlockForm.tsx
+@@ -45,16 +45,17 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
+   return (
+     <form
+       onSubmit={handleSubmit}
+-      className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
++      className="card-elevated flex flex-col gap-3 rounded-[var(--radius-card)] p-4"
+     >
+       <div className="flex flex-col gap-1.5">
+-        <label className="text-sm font-medium text-text-muted-dark">
++        <label htmlFor="walkin-service" className="text-sm font-medium text-text-muted">
+           Service
+         </label>
+         <select
++          id="walkin-service"
+           value={serviceId}
+           onChange={(e) => setServiceId(Number(e.target.value))}
+-          className="min-h-12 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-3 py-3 text-sm text-text-on-dark focus:border-accent-gold focus:outline-none"
++          className="min-h-12 rounded-[var(--radius-input)] border border-border-subtle bg-bg-canvas px-3 py-3 text-sm text-text-primary focus:border-accent-gold"
+         >
+           {services.map((s) => (
+             <option key={s.id} value={s.id}>
+@@ -64,6 +65,7 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
+         </select>
+       </div>
+       <Input
++        id="walkin-time"
+         label="Date and time"
+         type="datetime-local"
+         value={dateTime}
+@@ -71,15 +73,16 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
+         required
+       />
+       <Input
++        id="walkin-name"
+         label="Client name (optional)"
+         value={clientName}
+         onChange={(e) => setClientName(e.target.value)}
+         placeholder="Walk-in"
+       />
+       <Button type="submit" disabled={submitting}>
+-        {submitting ? "Blocking..." : "Block slot"}
++        {submitting ? "Blocking…" : "Block slot"}
+       </Button>
+-      {error && <p className="w-full text-sm text-status-error">{error}</p>}
++      {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
+     </form>
+   );
+ }
+diff --git a/src/components/booking/BookingSteps.tsx b/src/components/booking/BookingSteps.tsx
+new file mode 100644
+index 0000000..521c539
+--- /dev/null
++++ b/src/components/booking/BookingSteps.tsx
+@@ -0,0 +1,29 @@
++import { cn } from "@/lib/utils";
++
++const STEPS = ["Service", "Time", "Details"];
++
++export function BookingSteps({ current }: { current: number }) {
++  return (
++    <ol aria-label="Booking steps" className="grid grid-cols-3 gap-2">
++      {STEPS.map((label, i) => (
++        <li
++          key={label}
++          aria-current={i === current ? "step" : undefined}
++          className={cn(
++            "text-xs font-bold",
++            i <= current ? "text-text-primary" : "text-text-muted"
++          )}
++        >
++          <span
++            className={cn(
++              "mb-2 block h-1 rounded-full",
++              i <= current ? "bg-accent" : "bg-border-strong"
++            )}
++            aria-hidden="true"
++          />
++          {i + 1}. {label}
++        </li>
++      ))}
++    </ol>
++  );
++}
+diff --git a/src/components/booking/CountdownTimer.tsx b/src/components/booking/CountdownTimer.tsx
+index 7ea38a1..28cf095 100644
+--- a/src/components/booking/CountdownTimer.tsx
++++ b/src/components/booking/CountdownTimer.tsx
+@@ -32,14 +32,12 @@ export function CountdownTimer({
+   const isUrgent = secondsLeft <= 60;
+ 
+   return (
+-    <div
+-      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold ${
+-        isUrgent
+-          ? "border-warning-amber/40 bg-warning-amber/10 text-warning-amber"
+-          : "border-border-slate bg-surface-charcoal text-neon-silver"
++    <p
++      className={`text-sm font-bold tabular-nums ${
++        isUrgent ? "text-status-warning" : "text-text-primary"
+       }`}
+     >
+-      Slot held · {formatCountdown(secondsLeft)}
+-    </div>
++      Held for you for {formatCountdown(secondsLeft)}
++    </p>
+   );
+ }
+diff --git a/src/components/booking/DateTimePicker.tsx b/src/components/booking/DateTimePicker.tsx
+index ceb3958..a70bba8 100644
+--- a/src/components/booking/DateTimePicker.tsx
++++ b/src/components/booking/DateTimePicker.tsx
+@@ -1,7 +1,24 @@
+ "use client";
+ 
+ import { useEffect, useMemo, useState } from "react";
+-import { cn } from "@/lib/utils";
++import { Button } from "@/components/ui/Button";
++import { cn, formatIsoTime12Hour, SHOP_TIMEZONE } from "@/lib/utils";
++
++const PERIODS = [
++  { label: "Morning", from: 0, to: 12 },
++  { label: "Afternoon", from: 12, to: 17 },
++  { label: "Evening", from: 17, to: 24 },
++];
++
++function shopHour(iso: string) {
++  return Number(
++    new Intl.DateTimeFormat("en-GB", {
++      timeZone: SHOP_TIMEZONE,
++      hour: "2-digit",
++      hourCycle: "h23",
++    }).format(new Date(iso))
++  );
++}
+ 
+ function nextDays(count: number) {
+   return Array.from({ length: count }, (_, i) => {
+@@ -35,10 +52,12 @@ export function DateTimePicker({
+   const requestKey = `${serviceId}:${selectedDate}`;
+   const [result, setResult] = useState<FetchResult | null>(null);
+   const [showSkeleton, setShowSkeleton] = useState(false);
++  const [retries, setRetries] = useState(0);
+ 
+   const activeMonthLabel = useMemo(() => {
+     const match = days.find((d) => d.toISOString().slice(0, 10) === selectedDate);
+     return (match ?? days[0]).toLocaleDateString("en-GH", {
++      timeZone: SHOP_TIMEZONE,
+       month: "long",
+       year: "numeric",
+     });
+@@ -79,7 +98,7 @@ export function DateTimePicker({
+       cancelled = true;
+       window.clearTimeout(skeletonTimer);
+     };
+-  }, [serviceId, selectedDate, requestKey, reloadKey]);
++  }, [serviceId, selectedDate, requestKey, reloadKey, retries]);
+ 
+   const isCurrent = result?.key === requestKey;
+   const loading = !isCurrent;
+@@ -87,18 +106,11 @@ export function DateTimePicker({
+   const error = isCurrent ? result.error : null;
+ 
+   return (
+-    <div className="flex flex-col gap-5">
+-      <div className="flex items-center justify-between gap-3">
+-        <span className="text-sm font-medium text-text-on-dark">
+-          {activeMonthLabel}
+-        </span>
+-        <span className="text-xs text-text-muted-dark">
+-          Only open times shown
+-        </span>
+-      </div>
++    <div className="flex flex-col gap-4">
++      <p className="text-sm font-bold text-text-primary">{activeMonthLabel}</p>
+ 
+-      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+-        {days.map((day) => {
++      <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5 py-1 sm:-mx-6 sm:px-6">
++        {days.map((day, i) => {
+           const value = day.toISOString().slice(0, 10);
+           const isSelected = value === selectedDate;
+           return (
+@@ -108,22 +120,25 @@ export function DateTimePicker({
+               aria-pressed={isSelected}
+               onClick={() => setSelectedDate(value)}
+               className={cn(
+-                "flex min-h-16 min-w-[60px] shrink-0 flex-col items-center justify-center rounded-full border px-3 py-2 transition-colors",
++                "flex min-h-16 min-w-16 shrink-0 flex-col items-center justify-center rounded-[var(--radius-card)] border px-2 py-2 transition-colors",
+                 isSelected
+-                  ? "border-accent-gold bg-accent-gold text-bg-canvas"
+-                  : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
++                  ? "border-accent bg-accent text-accent-foreground"
++                  : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
+               )}
+             >
+-              <span
+-                className={cn(
+-                  "text-[11px] font-medium",
+-                  isSelected ? "text-bg-canvas/80" : "text-text-muted-dark"
+-                )}
+-              >
+-                {day.toLocaleDateString("en-GH", { weekday: "short" })}
++              <span className="text-xs font-medium">
++                {i === 0
++                  ? "Today"
++                  : day.toLocaleDateString("en-GH", {
++                      timeZone: SHOP_TIMEZONE,
++                      weekday: "short",
++                    })}
+               </span>
+-              <span className="mt-0.5 text-base font-bold tabular-nums">
+-                {day.getDate()}
++              <span className="mt-0.5 text-lg font-bold tabular-nums">
++                {day.toLocaleDateString("en-GH", {
++                  timeZone: SHOP_TIMEZONE,
++                  day: "numeric",
++                })}
+               </span>
+             </button>
+           );
+@@ -139,55 +154,75 @@ export function DateTimePicker({
+           {Array.from({ length: 8 }).map((_, i) => (
+             <div
+               key={i}
+-              className="h-11 animate-pulse rounded-full border border-border-dark bg-bg-surface"
++              className="h-11 animate-pulse rounded-full border border-border-subtle bg-bg-surface"
+             />
+           ))}
+         </div>
+       )}
+ 
+       {error && (
+-        <p
++        <div
+           role="alert"
+-          className="rounded-[var(--radius-input)] border border-status-error/40 bg-status-error/10 px-4 py-3 text-sm text-status-error"
++          className="flex flex-col gap-3 rounded-[var(--radius-card)] border border-status-error/40 bg-status-error/10 p-4"
+         >
+-          {error}
+-        </p>
++          <p className="text-sm text-status-error">{error}</p>
++          <Button
++            size="lg"
++            className="w-full"
++            onClick={() => {
++              setResult(null);
++              setRetries((n) => n + 1);
++            }}
++          >
++            Try again
++          </Button>
++        </div>
+       )}
+ 
+       {!loading && !error && slots.length === 0 && (
+-        <p className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface px-4 py-5 text-sm text-text-muted-dark">
++        <p className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface px-4 py-5 text-sm text-text-muted">
+           No open slots on this date. Pick another day above.
+         </p>
+       )}
+ 
+-      {!loading && !error && slots.length > 0 && (
+-        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+-          {slots.map((slot) => {
+-            const isSelected = slot === selectedSlot;
+-            const time = new Date(slot).toLocaleTimeString("en-GH", {
+-              hour: "numeric",
+-              minute: "2-digit",
+-              hour12: true,
+-            });
+-            return (
+-              <button
+-                key={slot}
+-                type="button"
+-                aria-pressed={isSelected}
+-                onClick={() => onSelectSlot(slot)}
+-                className={cn(
+-                  "min-h-11 rounded-full border px-3 py-2 text-sm font-semibold tabular-nums transition-colors",
+-                  isSelected
+-                    ? "border-accent-gold bg-accent-gold text-bg-canvas"
+-                    : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
+-                )}
+-              >
+-                {time}
+-              </button>
+-            );
+-          })}
+-        </div>
+-      )}
++      {!loading &&
++        !error &&
++        PERIODS.map((period) => {
++          const periodSlots = slots.filter((slot) => {
++            const hour = shopHour(slot);
++            return hour >= period.from && hour < period.to;
++          });
++          if (periodSlots.length === 0) return null;
++
++          return (
++            <div key={period.label}>
++              <h3 className="mb-2 text-sm font-medium text-text-muted">
++                {period.label}
++              </h3>
++              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
++                {periodSlots.map((slot) => {
++                  const isSelected = slot === selectedSlot;
++                  return (
++                    <button
++                      key={slot}
++                      type="button"
++                      aria-pressed={isSelected}
++                      onClick={() => onSelectSlot(slot)}
++                      className={cn(
++                        "min-h-11 rounded-full border px-2 text-sm font-bold tabular-nums transition-colors",
++                        isSelected
++                          ? "border-accent bg-accent text-accent-foreground"
++                          : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
++                      )}
++                    >
++                      {formatIsoTime12Hour(slot)}
++                    </button>
++                  );
++                })}
++              </div>
++            </div>
++          );
++        })}
+     </div>
+   );
+ }
+diff --git a/src/components/booking/PaymentMethodSelector.tsx b/src/components/booking/PaymentMethodSelector.tsx
+index 3d6e94e..458d920 100644
+--- a/src/components/booking/PaymentMethodSelector.tsx
++++ b/src/components/booking/PaymentMethodSelector.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { Banknote, CreditCard } from "lucide-react";
++import { Banknote, Check, CreditCard } from "lucide-react";
+ import type { PaymentOption } from "@/types";
+ import { cn } from "@/lib/utils";
+ 
+@@ -42,26 +42,29 @@ export function PaymentMethodSelector({
+             aria-pressed={isSelected}
+             onClick={() => onChange(option.value)}
+             className={cn(
+-              "flex min-h-16 items-start gap-3 rounded-[var(--radius-card)] border p-4 text-left transition-colors",
++              "flex min-h-16 items-start gap-3 rounded-[var(--radius-card)] border-2 p-4 text-left transition-colors",
+               isSelected
+-                ? "border-accent-gold bg-bg-surface-hover text-text-on-dark"
+-                : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
++                ? "border-accent bg-bg-surface-hover text-text-primary"
++                : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
+             )}
+           >
+             <span
+               className={cn(
+                 "mt-0.5 shrink-0",
+-                isSelected ? "text-accent-gold" : "text-text-muted-dark"
++                isSelected ? "text-text-primary" : "text-text-muted"
+               )}
+             >
+               {option.icon}
+             </span>
+-            <span>
++            <span className="flex-1">
+               <span className="block text-sm font-semibold">{option.label}</span>
+-              <span className="mt-0.5 block text-xs text-text-muted-dark">
++              <span className="mt-0.5 block text-xs text-text-muted">
+                 {option.description}
+               </span>
+             </span>
++            {isSelected && (
++              <Check size={18} className="shrink-0 text-text-primary" aria-hidden="true" />
++            )}
+           </button>
+         );
+       })}
+diff --git a/src/components/booking/ServiceSelector.tsx b/src/components/booking/ServiceSelector.tsx
+index b0a6928..14473f9 100644
+--- a/src/components/booking/ServiceSelector.tsx
++++ b/src/components/booking/ServiceSelector.tsx
+@@ -1,7 +1,7 @@
+ "use client";
+ 
+ import { useMemo, useState } from "react";
+-import { Check } from "lucide-react";
++import { Check, ChevronRight } from "lucide-react";
+ import type { Service } from "@/types";
+ import { cn, formatCurrency, formatDuration } from "@/lib/utils";
+ 
+@@ -45,25 +45,20 @@ export function ServiceSelector({
+   return (
+     <div className="flex flex-col gap-4">
+       {hasBothCategories && (
+-        <div
+-          role="tablist"
+-          aria-label="Service categories"
+-          className="no-scrollbar flex gap-2 overflow-x-auto pb-1"
+-        >
++        <div role="group" aria-label="Filter services" className="flex gap-2">
+           {tabs.map((tab) => {
+             const active = filter === tab.id;
+             return (
+               <button
+                 key={tab.id}
+                 type="button"
+-                role="tab"
+-                aria-selected={active}
++                aria-pressed={active}
+                 onClick={() => setFilter(tab.id)}
+                 className={cn(
+-                  "min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors",
++                  "min-h-11 rounded-full px-5 text-sm font-bold transition-colors",
+                   active
+-                    ? "border-accent-gold bg-accent-gold text-bg-canvas"
+-                    : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
++                    ? "bg-text-primary text-bg-canvas"
++                    : "card-elevated text-text-primary hover:bg-bg-surface-hover"
+                 )}
+               >
+                 {tab.label}
+@@ -73,45 +68,41 @@ export function ServiceSelector({
+         </div>
+       )}
+ 
+-      <div className="grid gap-3 sm:grid-cols-2">
++      <ul className="card-elevated divide-y divide-border-subtle overflow-hidden rounded-[var(--radius-card)]">
+         {filtered.map((service) => {
+           const isSelected = service.id === selectedId;
+           return (
+-            <button
+-              key={service.id}
+-              type="button"
+-              aria-pressed={isSelected}
+-              onClick={() => onSelect(service)}
+-              className={cn(
+-                "flex min-h-20 items-center justify-between gap-4 rounded-[var(--radius-card)] border p-4 text-left transition-colors",
+-                isSelected
+-                  ? "border-accent-gold bg-bg-surface-hover"
+-                  : "border-border-dark bg-bg-surface hover:border-text-muted-dark"
+-              )}
+-            >
+-              <div className="min-w-0">
+-                <p className="font-semibold text-text-on-dark">
+-                  {service.service_name}
+-                </p>
+-                <p className="mt-1 text-sm text-text-muted-dark">
+-                  {formatDuration(service.duration_mins)}
+-                </p>
+-              </div>
+-              <div className="flex shrink-0 flex-col items-end gap-1.5">
+-                <span className="text-base font-bold tabular-nums text-text-on-dark">
++            <li key={service.id}>
++              <button
++                type="button"
++                aria-pressed={isSelected}
++                onClick={() => onSelect(service)}
++                className={cn(
++                  "flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-bg-surface-hover focus-visible:-outline-offset-2",
++                  isSelected && "bg-bg-surface-hover"
++                )}
++              >
++                <span className="min-w-0 flex-1">
++                  <span className="type-card-title block break-words text-text-primary">
++                    {service.service_name}
++                  </span>
++                  <span className="mt-0.5 block text-sm text-text-muted">
++                    {formatDuration(service.duration_mins)}
++                  </span>
++                </span>
++                <span className="shrink-0 text-base font-bold tabular-nums text-text-primary">
+                   {formatCurrency(service.price)}
+                 </span>
+-                {isSelected && (
+-                  <span className="inline-flex items-center gap-1 rounded-full bg-accent-gold px-2.5 py-0.5 text-xs font-semibold text-bg-canvas">
+-                    <Check size={12} strokeWidth={2.5} aria-hidden="true" />
+-                    Selected
+-                  </span>
++                {isSelected ? (
++                  <Check size={18} className="shrink-0 text-text-primary" aria-hidden="true" />
++                ) : (
++                  <ChevronRight size={18} className="shrink-0 text-text-muted" aria-hidden="true" />
+                 )}
+-              </div>
+-            </button>
++              </button>
++            </li>
+           );
+         })}
+-      </div>
++      </ul>
+     </div>
+   );
+ }
+diff --git a/src/components/landing/Gallery.tsx b/src/components/landing/Gallery.tsx
+index 017afdf..005cb02 100644
+--- a/src/components/landing/Gallery.tsx
++++ b/src/components/landing/Gallery.tsx
+@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
+ import { Modal } from "@/components/ui/Modal";
+ 
+ const GALLERY_COUNT = 20;
++const PREVIEW_COUNT = 6;
+ 
+ const galleryImages = Array.from({ length: GALLERY_COUNT }, (_, i) => {
+   const n = String(i + 1).padStart(2, "0");
+@@ -21,10 +22,7 @@ export function Gallery() {
+   const touchStartX = useRef<number | null>(null);
+ 
+   const active = activeIndex === null ? null : galleryImages[activeIndex];
+-  const featured = galleryImages[0];
+-  const pair = galleryImages.slice(1, 3);
+-  const desktopSecondary = galleryImages.slice(1, 5);
+-  const rest = galleryImages.slice(5);
++  const visible = showAll ? galleryImages : galleryImages.slice(0, PREVIEW_COUNT);
+ 
+   const goPrev = useCallback(() => {
+     setActiveIndex((current) =>
+@@ -65,147 +63,37 @@ export function Gallery() {
+   return (
+     <section id="gallery" className="bg-bg-canvas">
+       <div className="mx-auto max-w-2xl px-5 py-10 sm:px-6 sm:py-14 lg:max-w-5xl">
+-        <div className="flex items-end justify-between gap-4">
+-          <div>
+-            <h2 className="type-heading text-text-primary">Recent work</h2>
+-            <p className="type-subtitle mt-1 text-text-muted">
+-              Cuts from the shop floor.
+-            </p>
+-          </div>
+-          <span className="card-elevated shrink-0 rounded-full px-3 py-1 text-xs font-medium tabular-nums text-text-muted">
+-            {GALLERY_COUNT} photos
+-          </span>
+-        </div>
+-
+-        {/* Desktop & tablet editorial layout: 1 large + 4 smaller */}
+-        <div className="mt-6 hidden gap-3 sm:grid sm:grid-cols-4 sm:grid-rows-2">
+-          <button
+-            type="button"
+-            onClick={() => setActiveIndex(0)}
+-            className="group relative col-span-2 row-span-2 min-h-[360px] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-            aria-label={`Open ${featured.alt}`}
+-          >
+-            <Image
+-              src={featured.src}
+-              alt={featured.alt}
+-              fill
+-              sizes="(max-width: 1024px) 50vw, 480px"
+-              className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+-            />
+-            <span className="absolute bottom-3 left-3 rounded-full bg-[#050505]/80 px-3 py-1 text-xs font-medium tabular-nums text-[#F7F4EC]">
+-              1 / {GALLERY_COUNT}
+-            </span>
+-          </button>
++        <h2 className="type-heading text-text-primary">Recent work</h2>
+ 
+-          {desktopSecondary.map((image, i) => (
++        <div
++          id="gallery-grid"
++          className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3"
++        >
++          {visible.map((image, i) => (
+             <button
+               key={image.src}
+               type="button"
+-              onClick={() => setActiveIndex(i + 1)}
+-              className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-              aria-label={`Open ${image.alt}`}
++              onClick={() => setActiveIndex(i)}
++              className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-input)] bg-bg-surface"
++              aria-label={`Open photo ${i + 1} of ${GALLERY_COUNT}`}
+             >
+               <Image
+                 src={image.src}
+                 alt={image.alt}
+                 fill
+-                sizes="(max-width: 1024px) 25vw, 240px"
+-                className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
++                sizes="(max-width: 639px) 33vw, 160px"
++                className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
+               />
+             </button>
+           ))}
+         </div>
+ 
+-        {/* Mobile lookbook layout: 1 large lead + 2 stacked pair, then swipe row */}
+-        <div className="mt-5 flex flex-col gap-3 sm:hidden">
+-          <div className="grid grid-cols-3 gap-2.5">
+-            <button
+-              type="button"
+-              onClick={() => setActiveIndex(0)}
+-              className="relative col-span-2 h-72 overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-              aria-label={`Open ${featured.alt}`}
+-            >
+-              <Image
+-                src={featured.src}
+-                alt={featured.alt}
+-                fill
+-                sizes="260px"
+-                className="object-cover object-top"
+-              />
+-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#050505]/80 px-2.5 py-1 text-[11px] font-medium tabular-nums text-[#F7F4EC]">
+-                1 / {GALLERY_COUNT}
+-              </span>
+-            </button>
+-
+-            <div className="flex flex-col gap-2.5">
+-              {pair.map((image, i) => (
+-                <button
+-                  key={image.src}
+-                  type="button"
+-                  onClick={() => setActiveIndex(i + 1)}
+-                  className="relative flex-1 overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-                  aria-label={`Open ${image.alt}`}
+-                >
+-                  <Image
+-                    src={image.src}
+-                    alt={image.alt}
+-                    fill
+-                    sizes="130px"
+-                    className="object-cover object-top"
+-                  />
+-                </button>
+-              ))}
+-            </div>
+-          </div>
+-
+-          <div className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1">
+-            {galleryImages.slice(3, 12).map((image, index) => (
+-              <button
+-                key={image.src}
+-                type="button"
+-                onClick={() => setActiveIndex(index + 3)}
+-                className="relative h-44 w-36 shrink-0 snap-start overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-                aria-label={`Open ${image.alt}`}
+-              >
+-                <Image
+-                  src={image.src}
+-                  alt={image.alt}
+-                  fill
+-                  sizes="144px"
+-                  className="object-cover object-top"
+-                />
+-              </button>
+-            ))}
+-          </div>
+-        </div>
+-
+-        {/* Expandable grid for remaining photos */}
+-        {showAll && (
+-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+-            {rest.map((image, i) => (
+-              <button
+-                key={image.src}
+-                type="button"
+-                onClick={() => setActiveIndex(i + 5)}
+-                className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
+-                aria-label={`Open ${image.alt}`}
+-              >
+-                <Image
+-                  src={image.src}
+-                  alt={image.alt}
+-                  fill
+-                  sizes="(max-width: 639px) 50vw, 200px"
+-                  className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+-                />
+-              </button>
+-            ))}
+-          </div>
+-        )}
+-
+-        <div className="mt-5">
++        <div className="mt-4">
+           <button
+             type="button"
+             onClick={() => setShowAll((prev) => !prev)}
++            aria-expanded={showAll}
++            aria-controls="gallery-grid"
+             className="card-elevated inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+           >
+             {showAll ? "Show fewer photos" : `View all ${GALLERY_COUNT} photos`}
+diff --git a/src/components/landing/Hero.tsx b/src/components/landing/Hero.tsx
+index 53e7b4d..8d12935 100644
+--- a/src/components/landing/Hero.tsx
++++ b/src/components/landing/Hero.tsx
+@@ -1,66 +1,43 @@
+-"use client";
+-
+-import { useMemo } from "react";
+-import Link from "next/link";
+ import Image from "next/image";
+-import { SHOP_TIMEZONE } from "@/lib/utils";
+-
+-function getGreeting(): string {
+-  const hourStr = new Intl.DateTimeFormat("en-US", {
+-    timeZone: SHOP_TIMEZONE,
+-    hour: "numeric",
+-    hour12: false,
+-  }).format(new Date());
+-  const hour = Number(hourStr) % 24;
+-
+-  if (hour < 12) return "Good morning.";
+-  if (hour < 17) return "Good afternoon.";
+-  return "Good evening.";
+-}
++import Link from "next/link";
++import type { Service } from "@/types";
++import { formatCurrency } from "@/lib/utils";
+ 
+-export function Hero() {
+-  const greeting = useMemo(() => getGreeting(), []);
++export function Hero({ services }: { services: Service[] }) {
++  const lowest = services.length
++    ? Math.min(...services.map((s) => Number(s.price)))
++    : null;
+ 
+   return (
+-    <section id="hero" className="bg-bg-canvas">
+-      <div className="mx-auto w-full max-w-2xl px-5 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-4 lg:max-w-5xl">
+-        <div className="mb-6">
+-          <h1 className="type-greeting text-text-primary">{greeting}</h1>
+-          <p className="type-subtitle mt-1 text-text-muted">
+-            What are we cutting today?
+-          </p>
++    <section id="hero">
++      <div className="mx-auto w-full max-w-2xl px-5 pb-2 pt-4 sm:grid sm:grid-cols-2 sm:items-center sm:gap-8 sm:px-6 sm:pt-6 lg:max-w-5xl">
++        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-card)] bg-bg-surface sm:order-2 sm:aspect-square">
++          <Image
++            src="/images/gallery/gallery-18.jpg"
++            alt="Side view of a client with a sponge twist fade"
++            fill
++            priority
++            sizes="(max-width: 639px) 100vw, 480px"
++            className="object-cover object-[50%_30%]"
++          />
+         </div>
+ 
+-        <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-[#050505] shadow-[var(--shadow-nav)] sm:grid sm:grid-cols-2 sm:items-center">
+-          <div className="relative min-h-[250px] w-full sm:order-2 sm:min-h-[300px]">
+-            <Image
+-              src="/images/hero-barber.jpg"
+-              alt="Barber giving a client a close haircut at Savage Lifestyle Barber Shop"
+-              fill
+-              priority
+-              sizes="(max-width: 639px) 100vw, 50vw"
+-              className="object-cover object-center"
+-            />
+-            <div
+-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/35 to-transparent sm:bg-gradient-to-r sm:from-[#050505] sm:via-[#050505]/25 sm:to-transparent"
+-              aria-hidden="true"
+-            />
+-          </div>
+-
+-          <div className="relative z-10 -mt-16 flex flex-col items-start gap-3 px-5 pb-6 sm:order-1 sm:mt-0 sm:p-8">
+-            <h2 className="font-display text-2xl leading-tight text-[#F7F4EC] sm:text-3xl">
+-              Fresh cut, zero wait.
+-            </h2>
+-            <p className="max-w-xs text-sm leading-relaxed text-[#A8A49B]">
+-              Book your chair at Ablekuma Fan-Milk and pay online or at the shop.
+-            </p>
+-            <Link
+-              href="/booking"
+-              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
+-            >
+-              Book now
+-            </Link>
+-          </div>
++        <div className="mt-5 sm:order-1 sm:mt-0">
++          <h1 className="type-greeting text-text-primary">
++            Haircuts in Ablekuma Fan-Milk
++          </h1>
++          <p className="mt-2 text-base text-text-muted">
++            {lowest !== null && (
++              <span className="tabular-nums">From {formatCurrency(lowest)}. </span>
++            )}
++            Pay online or at the shop.
++          </p>
++          <Link
++            href="/booking"
++            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-8 text-base font-bold text-accent-foreground transition-colors hover:bg-accent-hover sm:inline-flex sm:w-auto"
++          >
++            Book a cut
++          </Link>
+         </div>
+       </div>
+     </section>
+diff --git a/src/components/landing/HomeHeader.tsx b/src/components/landing/HomeHeader.tsx
+index 91180c2..4a7a63b 100644
+--- a/src/components/landing/HomeHeader.tsx
++++ b/src/components/landing/HomeHeader.tsx
+@@ -1,6 +1,6 @@
+ "use client";
+ 
+-import { useState } from "react";
++import { useState, useSyncExternalStore } from "react";
+ import Link from "next/link";
+ import type { OperatingHours } from "@/types";
+ import { DAY_LABELS, SHOP_TIMEZONE, formatTime12Hour } from "@/lib/utils";
+@@ -55,19 +55,29 @@ function getShopStatus(hours: OperatingHours[]) {
+   return { isOpen, pillLabel, todayDow: dayOfWeek };
+ }
+ 
++// The home page is cached for 5 minutes, so open/closed is worked out in the
++// browser. The snapshot changes once a minute.
++function subscribeClock(onChange: () => void) {
++  const id = window.setInterval(onChange, 15_000);
++  return () => window.clearInterval(id);
++}
++const getMinute = () => Math.floor(Date.now() / 60_000);
++const getServerMinute = () => null;
++
+ export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
+   const [open, setOpen] = useState(false);
+-  const status = getShopStatus(hours);
++  const minute = useSyncExternalStore(subscribeClock, getMinute, getServerMinute);
++  const status = minute === null ? null : getShopStatus(hours);
+   const sortedHours = hours
+     .slice()
+     .sort((a, b) => a.day_of_week - b.day_of_week);
+ 
+   return (
+     <>
+-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:hidden lg:max-w-5xl">
++      <div className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-between gap-3 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:justify-end sm:px-6 sm:pt-5 lg:max-w-5xl">
+         <Link
+           href="/"
+-          className="font-display text-xl leading-none text-text-primary"
++          className="font-display inline-flex min-h-11 items-center text-xl leading-none text-text-primary sm:hidden"
+         >
+           Savage Lifestyle
+         </Link>
+@@ -76,7 +86,8 @@ export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
+           <button
+             type="button"
+             onClick={() => setOpen(true)}
+-            className="card-elevated inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
++            aria-haspopup="dialog"
++            className="card-elevated inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
+           >
+             <span
+               className={`h-2 w-2 shrink-0 rounded-full ${
+@@ -89,25 +100,6 @@ export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
+         )}
+       </div>
+ 
+-      {/* Desktop subtle status pill row */}
+-      {status && (
+-        <div className="mx-auto hidden w-full max-w-2xl items-center justify-end px-6 pt-5 sm:flex lg:max-w-5xl">
+-          <button
+-            type="button"
+-            onClick={() => setOpen(true)}
+-            className="card-elevated inline-flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
+-          >
+-            <span
+-              className={`h-2 w-2 shrink-0 rounded-full ${
+-                status.isOpen ? "bg-status-open" : "bg-status-error"
+-              }`}
+-              aria-hidden="true"
+-            />
+-            <span className="tabular-nums">{status.pillLabel}</span>
+-          </button>
+-        </div>
+-      )}
+-
+       <Modal
+         open={open}
+         onClose={() => setOpen(false)}
+diff --git a/src/components/landing/ServicesList.tsx b/src/components/landing/ServicesList.tsx
+index 0f51cf6..c32b9bc 100644
+--- a/src/components/landing/ServicesList.tsx
++++ b/src/components/landing/ServicesList.tsx
+@@ -2,9 +2,9 @@
+ 
+ import Link from "next/link";
+ import { useMemo, useState } from "react";
+-import { Scissors, Sparkles, User } from "lucide-react";
++import { ChevronRight } from "lucide-react";
+ import type { Service } from "@/types";
+-import { cn, formatCurrency } from "@/lib/utils";
++import { cn, formatCurrency, formatDuration } from "@/lib/utils";
+ 
+ type CategoryFilter = "all" | "adults" | "kids";
+ 
+@@ -52,100 +52,76 @@ export function ServicesList({ services }: { services: Service[] }) {
+     );
+   }
+ 
+-  const tabs: {
+-    id: CategoryFilter;
+-    label: string;
+-    count: number;
+-    icon: typeof Scissors;
+-  }[] = [
+-    { id: "all", label: "All cuts", count: counts.all, icon: Scissors },
+-    { id: "adults", label: "Adults", count: counts.adults, icon: User },
+-    { id: "kids", label: "Kids", count: counts.kids, icon: Sparkles },
++  const tabs: { id: CategoryFilter; label: string }[] = [
++    { id: "all", label: "All" },
++    { id: "adults", label: "Adults" },
++    { id: "kids", label: "Kids" },
+   ];
+ 
+   return (
+-    <section id="services" className="bg-bg-canvas">
+-      <div className="mx-auto max-w-2xl px-5 py-6 sm:px-6 sm:py-10 lg:max-w-5xl">
+-        <div className="flex flex-col gap-1">
+-          <h2 className="type-heading text-text-primary">Services</h2>
+-          <p className="type-subtitle text-text-muted">
+-            Pick a cut and lock your chair.
+-          </p>
+-        </div>
++    <section id="services">
++      <div className="mx-auto max-w-2xl px-5 py-8 sm:px-6 sm:py-10 lg:max-w-5xl">
++        <h2 className="type-heading text-text-primary">Services and prices</h2>
++        <p className="mt-1 text-sm text-text-muted">Tap a service to book it.</p>
+ 
+         {hasBothCategories && (
+           <div
+-            role="tablist"
+-            aria-label="Service categories"
+-            className="mt-5 grid grid-cols-3 gap-2.5"
++            role="group"
++            aria-label="Filter services"
++            className="mt-4 flex gap-2"
+           >
+-            {tabs.map(({ id, label, count, icon: Icon }) => {
++            {tabs.map(({ id, label }) => {
+               const active = filter === id;
+               return (
+                 <button
+                   key={id}
+                   type="button"
+-                  role="tab"
+-                  aria-selected={active}
++                  aria-pressed={active}
+                   onClick={() => {
+                     setFilter(id);
+                     setExpanded(false);
+                   }}
+                   className={cn(
+-                    "flex min-h-[76px] flex-col items-start justify-between rounded-[var(--radius-card)] p-3.5 text-left transition-colors",
++                    "min-h-11 rounded-full px-5 text-sm font-bold transition-colors",
+                     active
+-                      ? "bg-text-primary text-bg-canvas shadow-[var(--shadow-card)]"
++                      ? "bg-text-primary text-bg-canvas"
+                       : "card-elevated text-text-primary hover:bg-bg-surface-hover"
+                   )}
+                 >
+-                  <Icon
+-                    size={16}
+-                    className={active ? "text-bg-canvas" : "text-text-muted"}
+-                    aria-hidden="true"
+-                  />
+-                  <div>
+-                    <span className="block text-sm font-bold leading-tight">
+-                      {label}
+-                    </span>
+-                    <span
+-                      className={cn(
+-                        "block text-[11px] tabular-nums",
+-                        active ? "text-bg-canvas/75" : "text-text-muted"
+-                      )}
+-                    >
+-                      {count} {count === 1 ? "service" : "services"}
+-                    </span>
+-                  </div>
++                  {label}
+                 </button>
+               );
+             })}
+           </div>
+         )}
+ 
+-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
++        <ul className="card-elevated mt-4 divide-y divide-border-subtle overflow-hidden rounded-[var(--radius-card)]">
+           {visible.map((service) => (
+-            <div
+-              key={service.id}
+-              className="card-elevated flex items-center justify-between gap-4 rounded-[var(--radius-card)] px-4 py-4"
+-            >
+-              <div className="min-w-0">
+-                <h3 className="type-card-title text-text-primary">
+-                  {service.service_name}
+-                </h3>
+-                <p className="mt-1 text-sm font-medium tabular-nums text-text-muted">
+-                  {formatCurrency(service.price)}
+-                </p>
+-              </div>
+-
++            <li key={service.id}>
+               <Link
+                 href={`/booking?service=${service.id}`}
+-                className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-accent px-5 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
++                className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-bg-surface-hover focus-visible:-outline-offset-2"
+               >
+-                Book now
++                <span className="min-w-0 flex-1">
++                  <span className="type-card-title block break-words text-text-primary">
++                    {service.service_name}
++                  </span>
++                  <span className="mt-0.5 block text-sm text-text-muted">
++                    {formatDuration(service.duration_mins)}
++                  </span>
++                </span>
++                <span className="shrink-0 text-base font-bold tabular-nums text-text-primary">
++                  {formatCurrency(service.price)}
++                </span>
++                <ChevronRight
++                  size={18}
++                  className="shrink-0 text-text-muted"
++                  aria-hidden="true"
++                />
+               </Link>
+-            </div>
++            </li>
+           ))}
+-        </div>
++        </ul>
+ 
+         {canToggle && (
+           <div className="mt-5">
+diff --git a/src/components/layout/FirstLaunchGate.tsx b/src/components/layout/FirstLaunchGate.tsx
+deleted file mode 100644
+index 7c418e2..0000000
+--- a/src/components/layout/FirstLaunchGate.tsx
++++ /dev/null
+@@ -1,212 +0,0 @@
+-"use client";
+-
+-import { useEffect, useState } from "react";
+-import Image from "next/image";
+-import Link from "next/link";
+-import { usePathname } from "next/navigation";
+-import { Scissors } from "lucide-react";
+-import { createClient } from "@/lib/supabase/client";
+-import { GoogleSignInButton } from "@/components/booking/GoogleSignInButton";
+-import { Button } from "@/components/ui/Button";
+-
+-const GUEST_STORAGE_KEY = "savage_guest_mode";
+-
+-type GateStage = "checking" | "welcome" | "signin" | "app";
+-
+-export function FirstLaunchGate({ children }: { children: React.ReactNode }) {
+-  const pathname = usePathname();
+-  const [stage, setStage] = useState<GateStage>("checking");
+-
+-  useEffect(() => {
+-    // Only show first-launch onboarding on the root home screen.
+-    if (pathname !== "/") {
+-      return;
+-    }
+-
+-    let cancelled = false;
+-    const minDelayDone = new Promise<void>((resolve) => {
+-      window.setTimeout(resolve, 650);
+-    });
+-    const maxCap = window.setTimeout(() => {
+-      if (!cancelled) {
+-        try {
+-          const isGuest = window.localStorage.getItem(GUEST_STORAGE_KEY) === "1";
+-          setStage(isGuest ? "app" : "welcome");
+-        } catch {
+-          setStage("welcome");
+-        }
+-      }
+-    }, 1500);
+-
+-    const checkSession = async () => {
+-      let isGuest = false;
+-      try {
+-        isGuest = window.localStorage.getItem(GUEST_STORAGE_KEY) === "1";
+-      } catch {
+-        isGuest = false;
+-      }
+-
+-      if (isGuest) {
+-        await minDelayDone;
+-        if (!cancelled) setStage("app");
+-        return;
+-      }
+-
+-      try {
+-        const supabase = createClient();
+-        const [{ data }] = await Promise.all([
+-          supabase.auth.getUser(),
+-          minDelayDone,
+-        ]);
+-        if (cancelled) return;
+-        setStage(data.user ? "app" : "welcome");
+-      } catch {
+-        await minDelayDone;
+-        if (!cancelled) setStage("welcome");
+-      }
+-    };
+-
+-    void checkSession();
+-
+-    return () => {
+-      cancelled = true;
+-      window.clearTimeout(maxCap);
+-    };
+-  }, [pathname]);
+-
+-  const handleContinueAsGuest = () => {
+-    try {
+-      window.localStorage.setItem(GUEST_STORAGE_KEY, "1");
+-    } catch {
+-      // Ignore storage errors in private browsing.
+-    }
+-    setStage("app");
+-  };
+-
+-  if (pathname !== "/" || stage === "app") {
+-    return <>{children}</>;
+-  }
+-
+-  if (stage === "checking") {
+-    return (
+-      <div
+-        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-bg-canvas px-6"
+-        aria-label="Loading Savage Lifestyle Barber Shop"
+-      >
+-        <div className="animate-splash-mark flex flex-col items-center gap-4">
+-          <span className="flex h-16 w-16 items-center justify-center rounded-[var(--radius-card)] bg-accent text-accent-foreground">
+-            <Scissors size={30} aria-hidden="true" />
+-          </span>
+-          <span className="font-display text-2xl text-text-primary">
+-            Savage Lifestyle
+-          </span>
+-        </div>
+-      </div>
+-    );
+-  }
+-
+-  if (stage === "welcome") {
+-    return (
+-      <div className="fixed inset-0 z-50 flex flex-col justify-end overflow-hidden bg-[#050505]">
+-        <Image
+-          src="/images/hero-barber.jpg"
+-          alt="Barber giving a close haircut at Savage Lifestyle Barber Shop"
+-          fill
+-          priority
+-          sizes="100vw"
+-          className="object-cover object-center"
+-        />
+-        <div
+-          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/70 to-[#050505]/25"
+-          aria-hidden="true"
+-        />
+-
+-        <div className="relative z-10 mx-auto flex w-full max-w-md flex-col gap-5 px-6 pb-[max(2.25rem,env(safe-area-inset-bottom))] pt-12">
+-          <div className="flex items-center gap-2.5 text-[#F7F4EC]">
+-            <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-input)] bg-accent text-accent-foreground">
+-              <Scissors size={18} aria-hidden="true" />
+-            </span>
+-            <span className="text-sm font-bold">Savage Lifestyle</span>
+-          </div>
+-
+-          <h1 className="type-greeting text-[#F7F4EC]">
+-            Welcome to Savage Lifestyle.
+-          </h1>
+-
+-          <p className="type-subtitle max-w-sm text-[#F7F4EC]/80">
+-            Walk in anytime or book your chair ahead. Pay online with Paystack
+-            or in person at the shop.
+-          </p>
+-
+-          <Button
+-            size="lg"
+-            className="mt-2 w-full"
+-            onClick={() => setStage("signin")}
+-          >
+-            Get started
+-          </Button>
+-        </div>
+-      </div>
+-    );
+-  }
+-
+-  return (
+-    <div className="fixed inset-0 z-50 flex flex-col justify-end gap-8 bg-bg-canvas px-6 pb-[max(2.25rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:justify-center">
+-      <div className="mx-auto mb-auto flex w-full max-w-md items-center gap-2.5 text-text-primary sm:mb-0">
+-        <span className="flex h-9 w-9 items-center justify-center rounded-[var(--radius-input)] bg-accent text-accent-foreground">
+-          <Scissors size={18} aria-hidden="true" />
+-        </span>
+-        <span className="text-sm font-bold">Savage Lifestyle</span>
+-      </div>
+-
+-      <div className="card-elevated mx-auto flex w-full max-w-md flex-col gap-6 rounded-[var(--radius-card)] p-6">
+-        <div className="flex flex-col gap-1.5">
+-          <h1 className="type-greeting text-text-primary">Sign in.</h1>
+-          <p className="type-subtitle text-text-muted">
+-            View your bookings and prefill your details, or browse as a guest.
+-          </p>
+-        </div>
+-
+-        <div className="flex flex-col gap-3">
+-          <GoogleSignInButton redirectTo="/booking" />
+-          <Button
+-            variant="secondary"
+-            size="lg"
+-            className="w-full"
+-            onClick={handleContinueAsGuest}
+-          >
+-            Continue as guest
+-          </Button>
+-        </div>
+-
+-        <p className="text-center text-xs leading-relaxed text-text-muted">
+-          By continuing, you agree to our{" "}
+-          <Link
+-            href="/terms"
+-            className="text-text-primary underline underline-offset-4 hover:opacity-75"
+-          >
+-            Terms
+-          </Link>{" "}
+-          and{" "}
+-          <Link
+-            href="/privacy"
+-            className="text-text-primary underline underline-offset-4 hover:opacity-75"
+-          >
+-            Privacy policy
+-          </Link>
+-          .
+-        </p>
+-      </div>
+-
+-      <div className="mx-auto w-full max-w-md text-center">
+-        <button
+-          type="button"
+-          onClick={() => setStage("welcome")}
+-          className="min-h-11 px-4 text-sm font-medium text-text-muted transition-colors hover:text-text-primary"
+-        >
+-          Back
+-        </button>
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/src/components/layout/OfflineBanner.tsx b/src/components/layout/OfflineBanner.tsx
+index 81867f6..30bacf0 100644
+--- a/src/components/layout/OfflineBanner.tsx
++++ b/src/components/layout/OfflineBanner.tsx
+@@ -1,9 +1,24 @@
+ "use client";
+ 
+ import { useEffect, useState } from "react";
++import { usePathname } from "next/navigation";
++import { WifiOff } from "lucide-react";
++import { Button } from "@/components/ui/Button";
+ 
+ export function OfflineBanner() {
+   const [offline, setOffline] = useState(false);
++  const [stillOffline, setStillOffline] = useState(false);
++  const booking = usePathname().startsWith("/booking");
++
++  // Asks the server, because "online" only means a network is attached.
++  const retry = async () => {
++    const res = await fetch("/offline.html", {
++      method: "HEAD",
++      cache: "no-store",
++    }).catch(() => null);
++    setOffline(!res?.ok);
++    setStillOffline(!res?.ok);
++  };
+ 
+   useEffect(() => {
+     const sync = () => setOffline(!navigator.onLine);
+@@ -21,6 +36,32 @@ export function OfflineBanner() {
+ 
+   if (!offline) return null;
+ 
++  // Booking needs the network, so block it rather than let it fail.
++  if (booking) {
++    return (
++      <div
++        role="alertdialog"
++        aria-modal="true"
++        aria-labelledby="offline-title"
++        className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 overscroll-contain bg-bg-canvas px-6 text-center"
++      >
++        <WifiOff size={40} className="text-text-muted" aria-hidden="true" />
++        <h2 id="offline-title" className="type-heading text-text-primary">
++          Oops, no connection
++        </h2>
++        <p className="text-sm text-text-muted">
++          Please check your internet connection, then try again.
++        </p>
++        <p role="status" className="min-h-5 text-sm text-status-warning">
++          {stillOffline ? "Still no connection." : ""}
++        </p>
++        <Button size="lg" className="w-full max-w-sm" onClick={retry} autoFocus>
++          Try again
++        </Button>
++      </div>
++    );
++  }
++
+   return (
+     <div
+       role="status"
+diff --git a/src/components/layout/SiteFooter.tsx b/src/components/layout/SiteFooter.tsx
+index e26e6bc..1d287c9 100644
+--- a/src/components/layout/SiteFooter.tsx
++++ b/src/components/layout/SiteFooter.tsx
+@@ -36,7 +36,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+             href={`tel:${PHONES[0].tel}`}
+             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent px-3 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
+           >
+-            <Phone size={16} aria-hidden="true" />
++            <Phone size={16} className="shrink-0" aria-hidden="true" />
+             Call
+           </a>
+           <a
+@@ -45,7 +45,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+             rel="noopener noreferrer"
+             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+           >
+-            <MessageCircle size={16} aria-hidden="true" />
++            <MessageCircle size={16} className="shrink-0" aria-hidden="true" />
+             WhatsApp
+           </a>
+           <a
+@@ -54,7 +54,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+             rel="noopener noreferrer"
+             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
+           >
+-            <Navigation size={16} aria-hidden="true" />
++            <Navigation size={16} className="shrink-0" aria-hidden="true" />
+             Directions
+           </a>
+         </div>
+@@ -75,7 +75,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+                 <a
+                   key={phone.tel}
+                   href={`tel:${phone.tel}`}
+-                  className="inline-flex min-h-10 items-center tabular-nums hover:text-text-primary"
++                  className="inline-flex min-h-11 items-center tabular-nums hover:text-text-primary"
+                 >
+                   {phone.display}
+                 </a>
+@@ -112,13 +112,13 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
+           <div className="flex items-center gap-4">
+             <Link
+               href="/privacy"
+-              className="inline-flex min-h-10 items-center hover:text-text-primary"
++              className="inline-flex min-h-11 items-center hover:text-text-primary"
+             >
+               Privacy policy
+             </Link>
+             <Link
+               href="/terms"
+-              className="inline-flex min-h-10 items-center hover:text-text-primary"
++              className="inline-flex min-h-11 items-center hover:text-text-primary"
+             >
+               Terms and data protection
+             </Link>
+diff --git a/src/components/layout/SplashScreen.tsx b/src/components/layout/SplashScreen.tsx
+new file mode 100644
+index 0000000..07a1339
+--- /dev/null
++++ b/src/components/layout/SplashScreen.tsx
+@@ -0,0 +1,28 @@
++"use client";
++
++import { useState } from "react";
++import Image from "next/image";
++import { usePathname } from "next/navigation";
++
++/**
++ * Brief brand screen when the app is opened on the home page. It fades out
++ * with CSS, so the page underneath never waits on JavaScript or sign-in.
++ * To use your own logo, replace public/images/splash-logo.svg.
++ */
++export function SplashScreen() {
++  const pathname = usePathname();
++  // Decided once per full load, so going back to Home does not replay it.
++  const [show] = useState(() => pathname === "/");
++
++  if (!show) return null;
++
++  return (
++    <div
++      className="splash-screen fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-[#050505] px-6"
++      aria-hidden="true"
++    >
++      <Image src="/images/splash-logo.svg" alt="" width={96} height={96} priority unoptimized />
++      <p className="font-display text-3xl text-[#F7F4EC]">Savage Lifestyle</p>
++    </div>
++  );
++}
+diff --git a/src/components/ui/Input.tsx b/src/components/ui/Input.tsx
+index 42b0b29..f396c31 100644
+--- a/src/components/ui/Input.tsx
++++ b/src/components/ui/Input.tsx
+@@ -24,14 +24,19 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
+           id={inputId}
+           className={cn(
+             "min-h-12 w-full rounded-[var(--radius-input)] border border-border-dark bg-bg-surface px-4 py-3 text-[15px] text-text-on-dark placeholder:text-text-muted-dark/70",
+-            "focus:border-accent-gold focus:outline-none transition-colors",
++            "focus:border-accent-gold transition-colors",
+             error && "border-status-error focus:border-status-error",
+             className
+           )}
+           aria-invalid={!!error}
++          aria-describedby={error ? `${inputId}-error` : undefined}
+           {...props}
+         />
+-        {error && <p className="text-sm text-status-error">{error}</p>}
++        {error && (
++          <p id={`${inputId}-error`} className="text-sm text-status-error">
++            {error}
++          </p>
++        )}
+       </div>
+     );
+   }

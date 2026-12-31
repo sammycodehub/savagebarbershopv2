@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import type { OperatingHours } from "@/types";
 import { DAY_LABELS, SHOP_TIMEZONE, formatTime12Hour } from "@/lib/utils";
@@ -55,19 +55,29 @@ function getShopStatus(hours: OperatingHours[]) {
   return { isOpen, pillLabel, todayDow: dayOfWeek };
 }
 
+// The home page is cached for 5 minutes, so open/closed is worked out in the
+// browser. The snapshot changes once a minute.
+function subscribeClock(onChange: () => void) {
+  const id = window.setInterval(onChange, 15_000);
+  return () => window.clearInterval(id);
+}
+const getMinute = () => Math.floor(Date.now() / 60_000);
+const getServerMinute = () => null;
+
 export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
   const [open, setOpen] = useState(false);
-  const status = getShopStatus(hours);
+  const minute = useSyncExternalStore(subscribeClock, getMinute, getServerMinute);
+  const status = minute === null ? null : getShopStatus(hours);
   const sortedHours = hours
     .slice()
     .sort((a, b) => a.day_of_week - b.day_of_week);
 
   return (
     <>
-      <div className="mx-auto flex w-full max-w-2xl items-center justify-between gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:hidden lg:max-w-5xl">
+      <div className="mx-auto flex min-h-11 w-full max-w-2xl items-center justify-between gap-3 px-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:justify-end sm:px-6 sm:pt-5 lg:max-w-5xl">
         <Link
           href="/"
-          className="font-display text-xl leading-none text-text-primary"
+          className="font-display inline-flex min-h-11 items-center text-xl leading-none text-text-primary sm:hidden"
         >
           Savage Lifestyle
         </Link>
@@ -76,7 +86,8 @@ export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="card-elevated inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
+            aria-haspopup="dialog"
+            className="card-elevated inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
             <span
               className={`h-2 w-2 shrink-0 rounded-full ${
@@ -88,25 +99,6 @@ export function HomeHeader({ hours }: { hours: OperatingHours[] }) {
           </button>
         )}
       </div>
-
-      {/* Desktop subtle status pill row */}
-      {status && (
-        <div className="mx-auto hidden w-full max-w-2xl items-center justify-end px-6 pt-5 sm:flex lg:max-w-5xl">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="card-elevated inline-flex min-h-9 items-center gap-2 rounded-full px-4 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-bg-surface-hover"
-          >
-            <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                status.isOpen ? "bg-status-open" : "bg-status-error"
-              }`}
-              aria-hidden="true"
-            />
-            <span className="tabular-nums">{status.pillLabel}</span>
-          </button>
-        </div>
-      )}
 
       <Modal
         open={open}

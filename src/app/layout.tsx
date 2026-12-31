@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fraunces, Manrope } from "next/font/google";
 import "./globals.css";
 import { PwaRegister } from "@/components/PwaRegister";
+import { AppBehaviour } from "@/components/AppBehaviour";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -59,6 +60,7 @@ export default function RootLayout({
       <body className="bg-bg-canvas text-text-primary antialiased">
         {children}
         <PwaRegister />
+        <AppBehaviour />
       </body>
     </html>
   );

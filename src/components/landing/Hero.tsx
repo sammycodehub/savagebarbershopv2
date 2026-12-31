@@ -1,66 +1,39 @@
-"use client";
-
-import { useMemo } from "react";
-import Link from "next/link";
 import Image from "next/image";
-import { SHOP_TIMEZONE } from "@/lib/utils";
-
-function getGreeting(): string {
-  const hourStr = new Intl.DateTimeFormat("en-US", {
-    timeZone: SHOP_TIMEZONE,
-    hour: "numeric",
-    hour12: false,
-  }).format(new Date());
-  const hour = Number(hourStr) % 24;
-
-  if (hour < 12) return "Good morning.";
-  if (hour < 17) return "Good afternoon.";
-  return "Good evening.";
-}
+import Link from "next/link";
+import { TimeGreeting } from "@/components/landing/TimeGreeting";
 
 export function Hero() {
-  const greeting = useMemo(() => getGreeting(), []);
-
   return (
-    <section id="hero" className="bg-bg-canvas">
-      <div className="mx-auto w-full max-w-2xl px-5 pb-8 pt-6 sm:px-6 sm:pb-10 sm:pt-4 lg:max-w-5xl">
-        <div className="mb-6">
-          <h1 className="type-greeting text-text-primary">{greeting}</h1>
-          <p className="type-subtitle mt-1 text-text-muted">
-            What are we cutting today?
-          </p>
+    <section id="hero">
+      <div className="mx-auto w-full max-w-2xl px-5 pb-2 pt-4 sm:grid sm:grid-cols-2 sm:items-center sm:gap-8 sm:px-6 sm:pt-6 lg:max-w-5xl">
+        <div className="pb-5 sm:col-span-2 sm:pb-7">
+          <TimeGreeting />
         </div>
 
-        <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-[#050505] shadow-[var(--shadow-nav)] sm:grid sm:grid-cols-2 sm:items-center">
-          <div className="relative min-h-[250px] w-full sm:order-2 sm:min-h-[300px]">
-            <Image
-              src="/images/hero-barber.jpg"
-              alt="Barber giving a client a close haircut at Savage Lifestyle Barber Shop"
-              fill
-              priority
-              sizes="(max-width: 639px) 100vw, 50vw"
-              className="object-cover object-center"
-            />
-            <div
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050505] via-[#050505]/35 to-transparent sm:bg-gradient-to-r sm:from-[#050505] sm:via-[#050505]/25 sm:to-transparent"
-              aria-hidden="true"
-            />
-          </div>
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[var(--radius-card)] bg-bg-surface sm:order-2 sm:aspect-square">
+          <Image
+            src="/images/gallery/gallery-18.jpg"
+            alt="Side view of a client with a sponge twist fade"
+            fill
+            priority
+            sizes="(max-width: 639px) 100vw, 480px"
+            className="object-cover object-[50%_30%]"
+          />
+        </div>
 
-          <div className="relative z-10 -mt-16 flex flex-col items-start gap-3 px-5 pb-6 sm:order-1 sm:mt-0 sm:p-8">
-            <h2 className="font-display text-2xl leading-tight text-[#F7F4EC] sm:text-3xl">
-              Fresh cut, zero wait.
-            </h2>
-            <p className="max-w-xs text-sm leading-relaxed text-[#A8A49B]">
-              Book your chair at Ablekuma Fan-Milk and pay online or at the shop.
-            </p>
-            <Link
-              href="/booking"
-              className="mt-1 inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
-            >
-              Book now
-            </Link>
-          </div>
+        <div className="mt-5 sm:order-1 sm:mt-0">
+          <h1 className="type-greeting text-text-primary">
+            Fresh cuts, sharp finish.
+          </h1>
+          <p className="mt-2 text-base text-text-muted">
+            Walk in or book online.
+          </p>
+          <Link
+            href="/booking"
+            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-full bg-accent px-8 text-base font-bold text-accent-foreground transition-colors hover:bg-accent-hover sm:inline-flex sm:w-auto"
+          >
+            Book a cut
+          </Link>
         </div>
       </div>
     </section>

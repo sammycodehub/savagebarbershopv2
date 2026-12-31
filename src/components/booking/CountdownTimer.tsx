@@ -32,14 +32,12 @@ export function CountdownTimer({
   const isUrgent = secondsLeft <= 60;
 
   return (
-    <div
-      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 font-mono text-sm font-semibold ${
-        isUrgent
-          ? "border-warning-amber/40 bg-warning-amber/10 text-warning-amber"
-          : "border-border-slate bg-surface-charcoal text-neon-silver"
+    <p
+      className={`text-sm font-bold tabular-nums ${
+        isUrgent ? "text-status-warning" : "text-text-primary"
       }`}
     >
-      Slot held · {formatCountdown(secondsLeft)}
-    </div>
+      Held for you for {formatCountdown(secondsLeft)}
+    </p>
   );
 }

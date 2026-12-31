@@ -51,9 +51,9 @@ export function CsvSyncForm() {
   };
 
   return (
-    <div className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5">
-      <p className="mb-1 font-semibold text-text-on-dark">Re-sync from CSV</p>
-      <p className="mb-4 text-sm text-text-muted-dark">
+    <div className="rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface p-5">
+      <p className="mb-1 font-bold text-text-primary">Re-sync from CSV</p>
+      <p className="mb-4 break-words text-sm text-text-muted">
         Columns: service_id, service_name, duration_mins, price, day_of_week,
         open_time, close_time
       </p>
@@ -74,10 +74,10 @@ export function CsvSyncForm() {
         disabled={syncing}
       >
         <Upload size={16} aria-hidden="true" />
-        {syncing ? "Syncing..." : "Upload CSV"}
+        {syncing ? "Syncing…" : "Upload CSV"}
       </Button>
-      {message && <p className="mt-3 text-sm text-status-open">{message}</p>}
-      {error && <p className="mt-3 text-sm text-status-error">{error}</p>}
+      {message && <p role="status" className="mt-3 text-sm text-status-open">{message}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-status-error">{error}</p>}
     </div>
   );
 }

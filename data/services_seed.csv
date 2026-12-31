@@ -1,7 +1,19 @@
 service_id,service_name,duration_mins,price,day_of_week,open_time,close_time
-SVC-001,Classic Haircut,30,50,1,09:00,19:00
-SVC-002,Skin Fade,45,70,2,09:00,19:00
-SVC-003,Beard Trim,20,30,3,09:00,19:00
-SVC-004,Haircut + Beard Combo,60,90,4,09:00,19:00
-SVC-005,Hot Towel Shave,30,60,5,09:00,20:00
-SVC-006,Kids Haircut (Under 12),25,40,6,09:00,20:00
+SVC-001,Kids Tapper Fade,30,15,,,
+SVC-002,Kids Tapper Fade (Black Dye),45,25,,,
+SVC-003,Kids Tapper Fade (Color Dye),60,40,,,
+SVC-004,Kids Fade,30,15,,,
+SVC-005,Kids Fade (Black Dye),45,25,,,
+SVC-006,Kids Fade (Color Dye),60,40,,,
+SVC-007,Kids Perm Cut (Black Dye),60,50,,,
+SVC-008,Kids Home Service,60,35,,,
+SVC-010,Adults Tapper Fade,30,25,,,
+SVC-011,Adults Tapper Fade (Black Dye),45,40,,,
+SVC-012,Adults Tapper Fade (Color Dye),60,60,,,
+SVC-013,Adults Fade,30,25,,,
+SVC-014,Adults Fade (Black Dye),45,40,,,
+SVC-015,Adults Fade (Color Dye),60,60,,,
+SVC-016,Adults Perm Cut (Black Dye),60,70,,,
+SVC-017,Adults Home Service (Tier 1),60,50,,,
+SVC-018,Adults Home Service (Tier 2),60,100,,,
+SVC-019,Adults Home Service (Tier 3),60,150,,,

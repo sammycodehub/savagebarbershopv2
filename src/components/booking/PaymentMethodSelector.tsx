@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CreditCard } from "lucide-react";
+import { Banknote, Check, CreditCard } from "lucide-react";
 import type { PaymentOption } from "@/types";
 import { cn } from "@/lib/utils";
 
@@ -42,26 +42,29 @@ export function PaymentMethodSelector({
             aria-pressed={isSelected}
             onClick={() => onChange(option.value)}
             className={cn(
-              "flex min-h-16 items-start gap-3 rounded-[var(--radius-card)] border p-4 text-left transition-colors",
+              "flex min-h-16 items-start gap-3 rounded-[var(--radius-card)] border-2 p-4 text-left transition-colors",
               isSelected
-                ? "border-accent-gold bg-bg-surface-hover text-text-on-dark"
-                : "border-border-dark bg-bg-surface text-text-on-dark hover:border-text-muted-dark"
+                ? "border-accent bg-bg-surface-hover text-text-primary"
+                : "border-border-subtle bg-bg-surface text-text-primary hover:border-border-strong"
             )}
           >
             <span
               className={cn(
                 "mt-0.5 shrink-0",
-                isSelected ? "text-accent-gold" : "text-text-muted-dark"
+                isSelected ? "text-text-primary" : "text-text-muted"
               )}
             >
               {option.icon}
             </span>
-            <span>
+            <span className="flex-1">
               <span className="block text-sm font-semibold">{option.label}</span>
-              <span className="mt-0.5 block text-xs text-text-muted-dark">
+              <span className="mt-0.5 block text-xs text-text-muted">
                 {option.description}
               </span>
             </span>
+            {isSelected && (
+              <Check size={18} className="shrink-0 text-text-primary" aria-hidden="true" />
+            )}
           </button>
         );
       })}

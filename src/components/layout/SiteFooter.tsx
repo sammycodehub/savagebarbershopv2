@@ -36,7 +36,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
             href={`tel:${PHONES[0].tel}`}
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent px-3 text-sm font-bold text-accent-foreground transition-colors hover:bg-accent-hover"
           >
-            <Phone size={16} aria-hidden="true" />
+            <Phone size={16} className="shrink-0" aria-hidden="true" />
             Call
           </a>
           <a
@@ -45,7 +45,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
-            <MessageCircle size={16} aria-hidden="true" />
+            <MessageCircle size={16} className="shrink-0" aria-hidden="true" />
             WhatsApp
           </a>
           <a
@@ -54,7 +54,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
             rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-border-strong bg-bg-canvas px-3 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
-            <Navigation size={16} aria-hidden="true" />
+            <Navigation size={16} className="shrink-0" aria-hidden="true" />
             Directions
           </a>
         </div>
@@ -75,7 +75,7 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
                 <a
                   key={phone.tel}
                   href={`tel:${phone.tel}`}
-                  className="inline-flex min-h-10 items-center tabular-nums hover:text-text-primary"
+                  className="inline-flex min-h-11 items-center tabular-nums hover:text-text-primary"
                 >
                   {phone.display}
                 </a>
@@ -112,13 +112,13 @@ export function SiteFooter({ hours = [] }: { hours?: OperatingHours[] }) {
           <div className="flex items-center gap-4">
             <Link
               href="/privacy"
-              className="inline-flex min-h-10 items-center hover:text-text-primary"
+              className="inline-flex min-h-11 items-center hover:text-text-primary"
             >
               Privacy policy
             </Link>
             <Link
               href="/terms"
-              className="inline-flex min-h-10 items-center hover:text-text-primary"
+              className="inline-flex min-h-11 items-center hover:text-text-primary"
             >
               Terms and data protection
             </Link>

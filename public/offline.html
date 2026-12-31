@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050505">
+<title>No internet connection</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #050505; color: #F7F4EC;
+    font-family: system-ui, -apple-system, sans-serif; touch-action: pan-x pan-y; }
+  div { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 24px; text-align: center; }
+  .splash { gap: 24px; background: #050505; z-index: 1;
+    animation: out 300ms ease 900ms forwards; }
+  @keyframes out { to { opacity: 0; visibility: hidden; } }
+  h1 { margin: 0 0 8px; font-size: 1.5rem; }
+  p { margin: 0; color: #A8A49B; line-height: 1.5; }
+  button { margin-top: 32px; width: 100%; max-width: 360px; min-height: 56px;
+    border: 0; border-radius: 9999px; background: #FFD70E; color: #050505;
+    font: 700 1rem system-ui, -apple-system, sans-serif; }
+</style>
+</head>
+<body>
+  <div class="splash" aria-hidden="true">
+    <img src="/images/splash-logo.svg" alt="" width="96" height="96">
+    <strong style="font: 600 1.875rem Georgia, serif">Savage Lifestyle</strong>
+  </div>
+  <div role="alert">
+    <h1>Oops, no connection</h1>
+    <p>Please check your internet connection, then try again.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+  <script>addEventListener("online", function () { location.reload(); });</script>
+</body>
+</html>

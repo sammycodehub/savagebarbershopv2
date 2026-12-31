@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Modal } from "@/components/ui/Modal";
 
 const GALLERY_COUNT = 20;
+const PREVIEW_COUNT = 6;
 
 const galleryImages = Array.from({ length: GALLERY_COUNT }, (_, i) => {
   const n = String(i + 1).padStart(2, "0");
@@ -21,10 +22,7 @@ export function Gallery() {
   const touchStartX = useRef<number | null>(null);
 
   const active = activeIndex === null ? null : galleryImages[activeIndex];
-  const featured = galleryImages[0];
-  const pair = galleryImages.slice(1, 3);
-  const desktopSecondary = galleryImages.slice(1, 5);
-  const rest = galleryImages.slice(5);
+  const visible = showAll ? galleryImages : galleryImages.slice(0, PREVIEW_COUNT);
 
   const goPrev = useCallback(() => {
     setActiveIndex((current) =>
@@ -65,147 +63,37 @@ export function Gallery() {
   return (
     <section id="gallery" className="bg-bg-canvas">
       <div className="mx-auto max-w-2xl px-5 py-10 sm:px-6 sm:py-14 lg:max-w-5xl">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <h2 className="type-heading text-text-primary">Recent work</h2>
-            <p className="type-subtitle mt-1 text-text-muted">
-              Cuts from the shop floor.
-            </p>
-          </div>
-          <span className="card-elevated shrink-0 rounded-full px-3 py-1 text-xs font-medium tabular-nums text-text-muted">
-            {GALLERY_COUNT} photos
-          </span>
-        </div>
+        <h2 className="type-heading text-text-primary">Recent work</h2>
 
-        {/* Desktop & tablet editorial layout: 1 large + 4 smaller */}
-        <div className="mt-6 hidden gap-3 sm:grid sm:grid-cols-4 sm:grid-rows-2">
-          <button
-            type="button"
-            onClick={() => setActiveIndex(0)}
-            className="group relative col-span-2 row-span-2 min-h-[360px] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-            aria-label={`Open ${featured.alt}`}
-          >
-            <Image
-              src={featured.src}
-              alt={featured.alt}
-              fill
-              sizes="(max-width: 1024px) 50vw, 480px"
-              className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-            />
-            <span className="absolute bottom-3 left-3 rounded-full bg-[#050505]/80 px-3 py-1 text-xs font-medium tabular-nums text-[#F7F4EC]">
-              1 / {GALLERY_COUNT}
-            </span>
-          </button>
-
-          {desktopSecondary.map((image, i) => (
+        <div
+          id="gallery-grid"
+          className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3"
+        >
+          {visible.map((image, i) => (
             <button
               key={image.src}
               type="button"
-              onClick={() => setActiveIndex(i + 1)}
-              className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-              aria-label={`Open ${image.alt}`}
+              onClick={() => setActiveIndex(i)}
+              className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-input)] bg-bg-surface"
+              aria-label={`Open photo ${i + 1} of ${GALLERY_COUNT}`}
             >
               <Image
                 src={image.src}
                 alt={image.alt}
                 fill
-                sizes="(max-width: 1024px) 25vw, 240px"
-                className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                sizes="(max-width: 639px) 33vw, 160px"
+                className="object-cover object-center transition-transform duration-300 group-hover:scale-[1.03]"
               />
             </button>
           ))}
         </div>
 
-        {/* Mobile lookbook layout: 1 large lead + 2 stacked pair, then swipe row */}
-        <div className="mt-5 flex flex-col gap-3 sm:hidden">
-          <div className="grid grid-cols-3 gap-2.5">
-            <button
-              type="button"
-              onClick={() => setActiveIndex(0)}
-              className="relative col-span-2 h-72 overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-              aria-label={`Open ${featured.alt}`}
-            >
-              <Image
-                src={featured.src}
-                alt={featured.alt}
-                fill
-                sizes="260px"
-                className="object-cover object-top"
-              />
-              <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#050505]/80 px-2.5 py-1 text-[11px] font-medium tabular-nums text-[#F7F4EC]">
-                1 / {GALLERY_COUNT}
-              </span>
-            </button>
-
-            <div className="flex flex-col gap-2.5">
-              {pair.map((image, i) => (
-                <button
-                  key={image.src}
-                  type="button"
-                  onClick={() => setActiveIndex(i + 1)}
-                  className="relative flex-1 overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-                  aria-label={`Open ${image.alt}`}
-                >
-                  <Image
-                    src={image.src}
-                    alt={image.alt}
-                    fill
-                    sizes="130px"
-                    className="object-cover object-top"
-                  />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="no-scrollbar flex snap-x snap-mandatory gap-2.5 overflow-x-auto pb-1">
-            {galleryImages.slice(3, 12).map((image, index) => (
-              <button
-                key={image.src}
-                type="button"
-                onClick={() => setActiveIndex(index + 3)}
-                className="relative h-44 w-36 shrink-0 snap-start overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-                aria-label={`Open ${image.alt}`}
-              >
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  fill
-                  sizes="144px"
-                  className="object-cover object-top"
-                />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Expandable grid for remaining photos */}
-        {showAll && (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {rest.map((image, i) => (
-              <button
-                key={image.src}
-                type="button"
-                onClick={() => setActiveIndex(i + 5)}
-                className="group relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] border border-border-subtle bg-bg-surface"
-                aria-label={`Open ${image.alt}`}
-              >
-                <Image
-                  src={image.src}
-                  alt={image.alt}
-                  fill
-                  sizes="(max-width: 639px) 50vw, 200px"
-                  className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                />
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-5">
+        <div className="mt-4">
           <button
             type="button"
             onClick={() => setShowAll((prev) => !prev)}
+            aria-expanded={showAll}
+            aria-controls="gallery-grid"
             className="card-elevated inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
             {showAll ? "Show fewer photos" : `View all ${GALLERY_COUNT} photos`}

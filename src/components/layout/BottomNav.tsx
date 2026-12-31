@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Calendar, ClipboardList, Home, User } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -12,8 +13,11 @@ const NAV_ITEMS = [
   { href: "/account", label: "Account", icon: User },
 ] as const;
 
+const SPRING = { type: "spring" as const, stiffness: 420, damping: 26, mass: 0.9 };
+
 export function BottomNav() {
   const pathname = usePathname();
+  const reduceMotion = useReducedMotion();
 
   // Hide on booking steps and checkout so the sticky price/action bar replaces it cleanly.
   if (
@@ -38,14 +42,28 @@ export function BottomNav() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-2 py-1.5 text-[11px] font-bold transition-colors",
+                "relative flex min-h-12 flex-1 flex-col items-center justify-center rounded-full px-2 py-1.5 text-[11px] font-bold transition-colors",
                 active
-                  ? "bg-accent text-accent-foreground"
+                  ? "text-accent-foreground"
                   : "text-text-muted hover:text-text-primary"
               )}
             >
-              <Icon size={18} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-              <span>{label}</span>
+              {active && (
+                <motion.span
+                  layoutId="bottom-nav-active-pill"
+                  aria-hidden="true"
+                  className="absolute inset-0 rounded-full bg-accent"
+                  transition={reduceMotion ? { duration: 0 } : SPRING}
+                />
+              )}
+              <span className="relative flex flex-col items-center gap-0.5">
+                <Icon
+                  size={18}
+                  strokeWidth={active ? 2.25 : 1.75}
+                  aria-hidden="true"
+                />
+                <span>{label}</span>
+              </span>
             </Link>
           );
         })}
