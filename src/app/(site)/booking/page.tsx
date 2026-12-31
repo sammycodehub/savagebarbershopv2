@@ -25,16 +25,13 @@ export default async function BookingPage({
   const preselectedId = service ? Number(service) : null;
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-36 pt-8 sm:px-6 sm:pt-12">
-      <h1 className="font-display text-5xl leading-none text-text-on-dark sm:text-6xl">
-        Book a cut
-      </h1>
-      <p className="mt-2 max-w-md text-sm leading-relaxed text-text-muted-dark">
-        Pick a service and a time. Your slot is held for 10 minutes while you
-        finish checkout.
+    <main className="mx-auto max-w-2xl px-5 pb-36 pt-5 sm:px-6 sm:pt-10">
+      <h1 className="type-greeting text-text-primary">Book a cut</h1>
+      <p className="mt-1 text-sm text-text-muted">
+        Your time is held for 10 minutes after you continue.
       </p>
 
-      <div className="mt-8">
+      <div className="mt-5">
         <BookingFlow services={services} preselectedId={preselectedId} />
       </div>
     </main>

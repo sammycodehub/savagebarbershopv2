@@ -45,16 +45,17 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-wrap items-end gap-3 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4"
+      className="card-elevated flex flex-col gap-3 rounded-[var(--radius-card)] p-4"
     >
       <div className="flex flex-col gap-1.5">
-        <label className="text-sm font-medium text-text-muted-dark">
+        <label htmlFor="walkin-service" className="text-sm font-medium text-text-muted">
           Service
         </label>
         <select
+          id="walkin-service"
           value={serviceId}
           onChange={(e) => setServiceId(Number(e.target.value))}
-          className="min-h-12 rounded-[var(--radius-input)] border border-border-dark bg-bg-canvas px-3 py-3 text-sm text-text-on-dark focus:border-accent-gold focus:outline-none"
+          className="min-h-12 rounded-[var(--radius-input)] border border-border-subtle bg-bg-canvas px-3 py-3 text-sm text-text-primary focus:border-accent-gold"
         >
           {services.map((s) => (
             <option key={s.id} value={s.id}>
@@ -64,6 +65,7 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
         </select>
       </div>
       <Input
+        id="walkin-time"
         label="Date and time"
         type="datetime-local"
         value={dateTime}
@@ -71,15 +73,16 @@ export function WalkInBlockForm({ services }: { services: Service[] }) {
         required
       />
       <Input
+        id="walkin-name"
         label="Client name (optional)"
         value={clientName}
         onChange={(e) => setClientName(e.target.value)}
         placeholder="Walk-in"
       />
       <Button type="submit" disabled={submitting}>
-        {submitting ? "Blocking..." : "Block slot"}
+        {submitting ? "Blocking…" : "Block slot"}
       </Button>
-      {error && <p className="w-full text-sm text-status-error">{error}</p>}
+      {error && <p role="alert" className="text-sm text-status-error">{error}</p>}
     </form>
   );
 }

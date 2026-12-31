@@ -52,9 +52,9 @@ export function AdminLoginForm() {
 
   return (
     <>
-      <h1 className="mb-1 text-2xl font-semibold text-neon-silver">Admin sign in</h1>
-      <p className="mb-8 text-sm text-muted-gray">
-        Savage Lifestyle Barber Shop, staff access only.
+      <h1 className="type-greeting mb-1 text-text-primary">Admin sign in</h1>
+      <p className="mb-8 text-sm text-text-muted">
+        Savage Lifestyle Barber Shop, staff only.
       </p>
 
       {unauthorized && (
@@ -68,6 +68,7 @@ export function AdminLoginForm() {
           label="Email"
           type="email"
           name="email"
+          autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -76,11 +77,12 @@ export function AdminLoginForm() {
           label="Password"
           type="password"
           name="password"
+          autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           required
         />
-        {error && <p className="text-sm text-error-red">{error}</p>}
+        {error && <p role="alert" className="text-sm text-error-red">{error}</p>}
         <Button type="submit" size="lg" disabled={submitting}>
           {submitting ? "Signing in…" : "Sign in"}
         </Button>

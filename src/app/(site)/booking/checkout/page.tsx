@@ -19,7 +19,7 @@ export default async function CheckoutPage({
   }
 
   return (
-    <main className="mx-auto max-w-md px-6 py-16">
+    <main className="mx-auto max-w-md px-5 pb-32 pt-5 sm:px-6 sm:pt-10">
       <CheckoutForm bookingId={booking} />
     </main>
   );

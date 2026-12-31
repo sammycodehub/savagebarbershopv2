@@ -1,9 +1,15 @@
-const CACHE_NAME = "savage-v1";
+const CACHE_NAME = "savage-v2";
+const OFFLINE_FILES = ["/offline.html", "/images/splash-logo.svg"];
 const STATIC_PREFIXES = ["/_next/static/", "/icons/", "/images/"];
 const STATIC_EXTENSIONS = [".js", ".css", ".woff2", ".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico"];
 
-self.addEventListener("install", () => {
-  self.skipWaiting();
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(OFFLINE_FILES))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener("activate", (event) => {
@@ -46,18 +52,11 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Network-first for pages and API calls — always fresh booking data.
-  event.respondWith(
-    fetch(request)
-      .then((response) => {
-        if (response.ok && request.headers.get("accept")?.includes("text/html")) {
-          const clone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-        }
-        return response;
-      })
-      .catch(() =>
-        caches.match(request).then((cached) => cached || Response.error())
-      )
-  );
+  // Pages always come from the network, so prices and times are never stale
+  // and no signed-in page is stored. With no connection, show the offline page.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request).catch(() => caches.match("/offline.html"))
+    );
+  }
 });

@@ -32,7 +32,7 @@ export default async function LandingPage() {
   return (
     <main>
       <HomeHeader hours={hours} />
-      <Hero />
+      <Hero services={services} />
       <ServicesList services={services} />
       <Gallery />
       <SiteFooter hours={hours} />

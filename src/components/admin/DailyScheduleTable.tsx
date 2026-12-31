@@ -1,64 +1,74 @@
+import { Phone } from "lucide-react";
 import type { Booking, Service } from "@/types";
 import { Badge } from "@/components/ui/Badge";
 import { formatCurrency, formatDateTimeLabel } from "@/lib/utils";
 
 type BookingRow = Booking & { service: Service };
 
-const statusTone = {
-  held: "warning",
-  confirmed: "success",
-  completed: "neutral",
-  cancelled: "error",
+const STATUS = {
+  held: { label: "On hold", tone: "warning" },
+  confirmed: { label: "Confirmed", tone: "success" },
+  completed: { label: "Completed", tone: "neutral" },
+  cancelled: { label: "Cancelled", tone: "error" },
 } as const;
 
-export function DailyScheduleTable({ bookings }: { bookings: BookingRow[] }) {
+export function DailyScheduleTable({
+  bookings,
+  empty,
+}: {
+  bookings: BookingRow[];
+  empty: string;
+}) {
   if (bookings.length === 0) {
     return (
-      <p className="rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-sm text-text-muted-dark">
-        No bookings scheduled. New confirmations will show up here as clients
-        book online.
+      <p className="card-elevated rounded-[var(--radius-card)] p-4 text-sm text-text-muted">
+        {empty}
       </p>
     );
   }
 
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-card)] border border-border-dark bg-bg-surface">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="border-b border-border-dark text-xs font-medium text-text-muted-dark">
-          <tr>
-            <th className="px-4 py-3 font-medium">Time</th>
-            <th className="px-4 py-3 font-medium">Client</th>
-            <th className="px-4 py-3 font-medium">Service</th>
-            <th className="px-4 py-3 font-medium">Payment</th>
-            <th className="px-4 py-3 font-medium">Status</th>
-            <th className="px-4 py-3 text-right font-medium">Price</th>
-          </tr>
-        </thead>
-        <tbody>
-          {bookings.map((booking) => (
-            <tr key={booking.id} className="border-t border-border-dark">
-              <td className="px-4 py-3 tabular-nums text-text-on-dark">
+    <ul className="card-elevated divide-y divide-border-subtle rounded-[var(--radius-card)] px-4">
+      {bookings.map((booking) => {
+        const name =
+          booking.guest_name ??
+          booking.customer?.full_name ??
+          "Registered client";
+        const rawPhone = booking.guest_phone ?? booking.customer?.phone_number;
+        // Walk-ins are saved with "N/A" as the phone number.
+        const phone = rawPhone && rawPhone !== "N/A" ? rawPhone : null;
+        const status = STATUS[booking.status];
+
+        return (
+          <li key={booking.id} className="py-3">
+            <div className="flex items-start justify-between gap-3">
+              <p className="type-card-title tabular-nums text-text-primary">
                 {formatDateTimeLabel(booking.appointment_timestamp)}
-              </td>
-              <td className="px-4 py-3 text-text-on-dark">
-                {booking.guest_name ?? "Registered client"}
-              </td>
-              <td className="px-4 py-3 text-text-muted-dark">
-                {booking.service.service_name}
-              </td>
-              <td className="px-4 py-3 text-text-muted-dark">
-                {booking.payment_method === "pay_online" ? "Online" : "In person"}
-              </td>
-              <td className="px-4 py-3">
-                <Badge tone={statusTone[booking.status]}>{booking.status}</Badge>
-              </td>
-              <td className="px-4 py-3 text-right font-semibold tabular-nums text-text-on-dark">
-                {formatCurrency(booking.service.price)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </p>
+              <Badge tone={status.tone}>{status.label}</Badge>
+            </div>
+            <p className="mt-1 break-words text-sm font-bold text-text-primary">
+              {name}
+            </p>
+            <p className="break-words text-sm text-text-muted">
+              {booking.service.service_name},{" "}
+              {formatCurrency(booking.service.price)},{" "}
+              {booking.payment_method === "pay_online"
+                ? "online"
+                : "pay at the shop"}
+            </p>
+            {phone && (
+              <a
+                href={`tel:${phone.replace(/\s+/g, "")}`}
+                className="mt-2 inline-flex min-h-11 items-center gap-2 rounded-full border border-border-strong px-4 text-sm font-bold tabular-nums text-text-primary transition-colors hover:bg-bg-surface-hover"
+              >
+                <Phone size={16} aria-hidden="true" />
+                {phone}
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

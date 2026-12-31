@@ -6,7 +6,8 @@ import type { Service } from "@/types";
 import { ServiceSelector } from "@/components/booking/ServiceSelector";
 import { DateTimePicker } from "@/components/booking/DateTimePicker";
 import { Button } from "@/components/ui/Button";
-import { formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
+import { BookingSteps } from "@/components/booking/BookingSteps";
+import { cn, formatCurrency, formatDateTimeLabel, formatDuration } from "@/lib/utils";
 
 const DRAFT_KEY = "savage_booking_draft";
 
@@ -119,28 +120,27 @@ export function BookingFlow({
     }
   };
 
+  const currentStep = selectedService && !changingService ? 1 : 0;
+
   return (
-    <div className="flex flex-col gap-7">
+    <div className="flex flex-col gap-6">
+      <BookingSteps current={currentStep} />
+
       {selectedService && !changingService ? (
-        <section className="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-4">
+        <section className="card-elevated flex items-center justify-between gap-4 rounded-[var(--radius-card)] py-3 pl-4 pr-3">
           <div className="min-w-0">
-            <p className="text-xs font-medium text-text-muted-dark">
-              Selected service
-            </p>
-            <p className="mt-0.5 truncate text-base font-semibold text-text-on-dark">
+            <h2 className="type-card-title break-words text-text-primary">
               {selectedService.service_name}
-            </p>
-            <p className="mt-0.5 text-sm text-text-muted-dark">
-              {formatDuration(selectedService.duration_mins)} ·{" "}
-              <span className="font-semibold tabular-nums text-text-on-dark">
-                {formatCurrency(selectedService.price)}
-              </span>
+            </h2>
+            <p className="mt-0.5 text-sm tabular-nums text-text-muted">
+              {formatDuration(selectedService.duration_mins)},{" "}
+              {formatCurrency(selectedService.price)}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setChangingService(true)}
-            className="min-h-11 shrink-0 rounded-full border border-border-dark px-4 text-sm font-medium text-text-on-dark transition-colors hover:border-text-muted-dark hover:bg-bg-surface-hover"
+            className="min-h-11 shrink-0 rounded-full border border-border-strong px-4 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover"
           >
             Change
           </button>
@@ -148,14 +148,14 @@ export function BookingFlow({
       ) : (
         <section>
           <div className="mb-4 flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-text-on-dark">
+            <h2 className="type-heading text-text-primary">
               Choose a service
             </h2>
             {selectedService && (
               <button
                 type="button"
                 onClick={() => setChangingService(false)}
-                className="min-h-10 text-sm font-medium text-text-muted-dark hover:text-text-on-dark"
+                className="min-h-11 px-2 text-sm font-bold text-text-muted hover:text-text-primary"
               >
                 Cancel
               </button>
@@ -176,7 +176,7 @@ export function BookingFlow({
 
       {selectedService && !changingService && (
         <section>
-          <h2 className="mb-3 text-lg font-semibold text-text-on-dark">
+          <h2 className="type-heading mb-3 text-text-primary">
             Pick a date and time
           </h2>
           {slotTakenMessage && (
@@ -211,24 +211,22 @@ export function BookingFlow({
 
       {/* Sticky frosted-glass booking bar (replaces bottom nav) */}
       <div className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
-        <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-4 rounded-full px-4 py-2.5">
-          <div className="min-w-0 pl-1">
+        <div className="glass-surface mx-auto flex max-w-2xl items-center justify-between gap-3 rounded-full py-2 pl-5 pr-2">
+          <div className="min-w-0" aria-live="polite">
             {selectedService ? (
               <>
-                <p className="truncate text-sm font-semibold tabular-nums text-text-on-dark">
-                  {formatCurrency(selectedService.price)}
+                <p className="truncate text-sm font-bold tabular-nums text-text-primary">
                   {selectedSlot
-                    ? ` · ${formatDateTimeLabel(selectedSlot)}`
-                    : ""}
+                    ? formatDateTimeLabel(selectedSlot)
+                    : "Pick a time"}
                 </p>
-                <p className="truncate text-xs text-text-muted-dark">
+                <p className="truncate text-xs tabular-nums text-text-muted">
+                  {formatCurrency(selectedService.price)},{" "}
                   {selectedService.service_name}
                 </p>
               </>
             ) : (
-              <p className="text-sm text-text-muted-dark">
-                Select a service to continue
-              </p>
+              <p className="text-sm text-text-muted">Pick a service</p>
             )}
           </div>
 
@@ -238,7 +236,7 @@ export function BookingFlow({
             onClick={handleContinue}
             className="shrink-0"
           >
-            {submitting ? "Holding slot..." : "Continue"}
+            {submitting ? "Holding slot…" : "Continue"}
           </Button>
         </div>
       </div>

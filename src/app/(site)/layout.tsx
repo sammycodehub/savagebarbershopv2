@@ -1,6 +1,6 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { BottomNav } from "@/components/layout/BottomNav";
-import { FirstLaunchGate } from "@/components/layout/FirstLaunchGate";
+import { SplashScreen } from "@/components/layout/SplashScreen";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 
 export default function SiteLayout({
@@ -9,11 +9,12 @@ export default function SiteLayout({
   children: React.ReactNode;
 }) {
   return (
-    <FirstLaunchGate>
+    <>
+      <SplashScreen />
       <OfflineBanner />
       <Navbar />
       {children}
       <BottomNav />
-    </FirstLaunchGate>
+    </>
   );
 }

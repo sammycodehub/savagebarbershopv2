@@ -14,6 +14,11 @@ type ViewState = "loading" | "confirmed" | "failed" | "pending";
 const MAX_VERIFY_ATTEMPTS = 5;
 const VERIFY_RETRY_MS = 3000;
 
+const primaryLink =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-accent px-7 text-base font-bold text-accent-foreground transition-colors hover:bg-accent-hover";
+const secondaryLink =
+  "inline-flex min-h-12 items-center justify-center rounded-full border border-border-strong px-7 text-sm font-bold text-text-primary transition-colors hover:bg-bg-surface-hover";
+
 export function SuccessView({
   bookingId,
   reference,
@@ -37,14 +42,23 @@ export function SuccessView({
         );
       }
 
-      const res = await fetch(`/api/bookings/${bookingId}`);
-      const data = await res.json();
+      // A dropped connection or server error must not end the loop or leave
+      // the screen on "Confirming", so treat it as "no answer yet".
+      const res = await fetch(`/api/bookings/${bookingId}`).catch(() => null);
+      const data = res ? await res.json().catch(() => null) : null;
       if (id !== runId.current) return;
 
-      if (!res.ok) {
+      if (res?.status === 404) {
         setState("failed");
         setChecking(false);
         return;
+      }
+
+      if (!res?.ok || !data?.booking) {
+        if (attempt < MAX_VERIFY_ATTEMPTS - 1) {
+          await new Promise((r) => setTimeout(r, VERIFY_RETRY_MS));
+        }
+        continue;
       }
 
       setBooking(data.booking);
@@ -76,11 +90,17 @@ export function SuccessView({
     };
   }, [load]);
 
+  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER;
+  const askLink = whatsappNumber ? `https://wa.me/${whatsappNumber}` : null;
+
   if (state === "loading" || checking) {
     return (
-      <div className="flex flex-col items-center gap-4 py-8 text-center">
-        <div className="h-12 w-12 animate-pulse rounded-full bg-bg-surface" />
-        <p className="text-sm text-text-muted-dark">Confirming your booking...</p>
+      <div role="status" className="flex flex-col items-center gap-4 py-8 text-center">
+        <div
+          className="h-12 w-12 animate-pulse rounded-full bg-bg-surface-hover"
+          aria-hidden="true"
+        />
+        <p className="text-sm text-text-muted">Confirming your booking…</p>
       </div>
     );
   }
@@ -88,24 +108,26 @@ export function SuccessView({
   if (state === "pending") {
     return (
       <div className="flex flex-col items-center text-center">
-        <Clock className="mb-4 text-status-warning" size={44} aria-hidden="true" />
-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
-          Still confirming
-        </h1>
-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
-          Your booking or payment is taking longer than usual to settle. If you
-          were charged, it will update shortly.
+        <Clock className="mb-3 text-status-warning" size={44} aria-hidden="true" />
+        <h1 className="type-greeting text-text-primary">Not confirmed yet</h1>
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
+          We could not confirm your booking. Check your connection and try
+          again. If you have already paid, do not pay a second time.
         </p>
         <div className="mt-6 flex w-full flex-col gap-3">
           <Button size="lg" onClick={load} disabled={checking} className="w-full">
             Check again
           </Button>
-          <Link
-            href="/booking"
-            className="inline-flex min-h-11 items-center justify-center text-sm font-medium text-text-on-dark underline underline-offset-4"
-          >
-            Start a new booking
-          </Link>
+          {askLink && (
+            <a
+              href={askLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={secondaryLink}
+            >
+              Message the shop on WhatsApp
+            </a>
+          )}
         </div>
       </div>
     );
@@ -114,27 +136,35 @@ export function SuccessView({
   if (state === "failed") {
     return (
       <div className="flex flex-col items-center text-center">
-        <XCircle className="mb-4 text-status-error" size={44} aria-hidden="true" />
-        <h1 className="font-display text-5xl leading-none text-text-on-dark">
+        <XCircle className="mb-3 text-status-error" size={44} aria-hidden="true" />
+        <h1 className="type-greeting text-text-primary">
           Booking did not go through
         </h1>
-        <p className="mt-3 max-w-sm text-sm leading-relaxed text-text-muted-dark">
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-text-muted">
           The payment failed or the slot hold expired. If money left your
-          account, it will be reversed or you can message us on WhatsApp.
+          account, message the shop before booking again.
         </p>
-        <Link
-          href="/booking"
-          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-accent-gold px-7 text-base font-semibold text-bg-canvas transition-colors hover:bg-accent-gold-hover"
-        >
-          Try again
-        </Link>
+        <div className="mt-6 flex w-full flex-col gap-3">
+          <Link href="/booking" className={primaryLink}>
+            Try again
+          </Link>
+          {askLink && (
+            <a
+              href={askLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={secondaryLink}
+            >
+              Message the shop on WhatsApp
+            </a>
+          )}
+        </div>
       </div>
     );
   }
 
   if (!booking) return null;
 
-  const whatsappNumber = process.env.NEXT_PUBLIC_WHATSAPP_BUSINESS_NUMBER;
   const whatsappLink = whatsappNumber
     ? buildWhatsAppLink({
         customerName:
@@ -156,49 +186,49 @@ export function SuccessView({
   return (
     <div className="flex flex-col items-center text-center">
       <CheckCircle2
-        className="mb-4 text-status-open"
+        className="mb-3 text-status-open"
         size={44}
         aria-hidden="true"
       />
-      <h1 className="font-display text-5xl leading-none text-text-on-dark">
-        Booking confirmed
-      </h1>
-      <p className="mt-2 text-sm text-text-muted-dark">
+      <h1 className="type-greeting text-text-primary">Booking confirmed</h1>
+      <p className="mt-1 text-sm text-text-muted">
         Your time is reserved. We will see you at the shop.
       </p>
 
-      <div className="mt-6 w-full rounded-[var(--radius-card)] border border-border-dark bg-bg-surface p-5 text-left">
-        <p className="text-lg font-semibold text-text-on-dark">
-          {booking.service.service_name}
-        </p>
-        <p className="mt-1 text-sm text-text-muted-dark">
-          {formatDateTimeLabel(booking.appointment_timestamp)}
-        </p>
-        <div className="mt-3 flex items-center justify-between border-t border-border-dark pt-3">
-          <span className="text-sm text-text-muted-dark">
-            {booking.payment_method === "pay_online"
+      <dl className="card-elevated mt-5 w-full divide-y divide-border-subtle rounded-[var(--radius-card)] px-4 text-left text-sm">
+        {[
+          ["Service", booking.service.service_name],
+          ["When", formatDateTimeLabel(booking.appointment_timestamp)],
+          ["Price", formatCurrency(booking.service.price)],
+          [
+            "Payment",
+            booking.payment_method === "pay_online"
               ? "Paid online"
-              : "Pay in person"}
-          </span>
-          <span className="text-base font-bold tabular-nums text-text-on-dark">
-            {formatCurrency(booking.service.price)}
-          </span>
-        </div>
-      </div>
+              : "Pay at the shop",
+          ],
+        ].map(([term, value]) => (
+          <div key={term} className="flex justify-between gap-4 py-3">
+            <dt className="text-text-muted">{term}</dt>
+            <dd className="min-w-0 break-words text-right font-bold tabular-nums text-text-primary">
+              {value}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
-      <div className="mt-6 flex w-full flex-col gap-3">
+      <div className="mt-5 flex w-full flex-col gap-3">
         {whatsappLink && (
-          <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
-            <Button size="lg" className="w-full">
-              <MessageCircle size={18} aria-hidden="true" />
-              Message barber on WhatsApp
-            </Button>
+          <a
+            href={whatsappLink}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={primaryLink}
+          >
+            <MessageCircle size={18} aria-hidden="true" />
+            Message barber on WhatsApp
           </a>
         )}
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center justify-center rounded-full border border-border-dark text-sm font-semibold text-text-on-dark transition-colors hover:bg-bg-surface"
-        >
+        <Link href="/" className={secondaryLink}>
           Back to home
         </Link>
       </div>
